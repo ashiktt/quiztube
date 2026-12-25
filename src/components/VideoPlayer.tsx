@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Play, RotateCcw, FastForward, Clock } from 'lucide-react';
+import { Play, Clock } from 'lucide-react';
 import { formatSecondsToTimestamp } from '@/lib/youtube';
 
 interface VideoPlayerProps {
@@ -18,7 +18,6 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // When currentTimestamp changes externally (e.g. user clicks a timestamp link on a question), send postMessage to YouTube IFrame API
   useEffect(() => {
     if (typeof currentTimestamp === 'number' && iframeRef.current?.contentWindow) {
       try {
@@ -46,10 +45,10 @@ export function VideoPlayer({
 
   if (!videoId) {
     return (
-      <div className={`aspect-video bg-slate-900 rounded-2xl flex flex-col items-center justify-center p-6 text-slate-400 border border-slate-800 ${className}`}>
-        <Play className="w-12 h-12 text-slate-600 mb-2" />
-        <p className="text-sm font-medium">No YouTube video connected</p>
-        <p className="text-xs text-slate-500">Video player will appear when a YouTube URL is provided</p>
+      <div className={`aspect-video bg-[var(--bg-subtle)] rounded-xl flex flex-col items-center justify-center p-6 text-[var(--text-muted)] border border-[var(--border-default)] ${className}`}>
+        <Play className="w-8 h-8 mb-2 opacity-50" />
+        <p className="text-sm font-medium text-[var(--text-secondary)]">No video attached</p>
+        <p className="text-xs">Created from pasted lecture notes</p>
       </div>
     );
   }
@@ -57,7 +56,7 @@ export function VideoPlayer({
   const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&origin=${typeof window !== 'undefined' ? window.location.origin : ''}&rel=0`;
 
   return (
-    <div className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-black shadow-lg ${className}`}>
+    <div className={`overflow-hidden rounded-xl border border-[var(--border-default)] bg-black ${className}`}>
       <div className="relative aspect-video w-full">
         <iframe
           ref={iframeRef}
@@ -69,12 +68,12 @@ export function VideoPlayer({
         />
       </div>
       {typeof currentTimestamp === 'number' && currentTimestamp > 0 && (
-        <div className="px-4 py-2 bg-slate-900/90 text-white flex items-center justify-between text-xs border-t border-slate-800">
-          <div className="flex items-center gap-1.5 text-indigo-400 font-mono">
+        <div className="px-3.5 py-2 bg-[var(--bg-surface)] text-[var(--text-secondary)] flex items-center justify-between text-xs border-t border-[var(--border-default)]">
+          <span className="inline-flex items-center gap-1.5 text-[var(--accent-text)] font-mono tabular-nums">
             <Clock className="w-3.5 h-3.5" />
-            <span>Target Concept: {formatSecondsToTimestamp(currentTimestamp)}</span>
-          </div>
-          <span className="text-slate-400 text-[11px]">Synced with Quiz</span>
+            Seeked to {formatSecondsToTimestamp(currentTimestamp)}
+          </span>
+          <span className="text-[11px] text-[var(--text-muted)]">Synced</span>
         </div>
       )}
     </div>

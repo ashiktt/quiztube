@@ -7,10 +7,7 @@ import {
   Copy,
   Clock,
   Play,
-  Lightbulb,
-  FileText,
-  ListOrdered,
-  Sparkles,
+  ListChecks,
 } from 'lucide-react';
 import { LectureStudySet } from '@/types';
 
@@ -30,108 +27,88 @@ export function SummaryNotes({ studySet, onSeekVideo }: SummaryNotesProps) {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
-      {/* Overview Card */}
-      <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 rounded-xl border border-indigo-200 dark:border-indigo-800">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Lecture Summary & Core Concepts
-            </h2>
-            <p className="text-xs text-slate-500">
-              Generated synthesis of {studySet.videoTitle}
-            </p>
-          </div>
+    <div className="space-y-6">
+      {/* Synthesis */}
+      <section className="p-5 sm:p-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-3">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-4 h-4 text-[var(--text-muted)]" />
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            Lecture summary
+          </h2>
         </div>
 
-        <div className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed space-y-3 whitespace-pre-line pt-2">
+        <div className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
           {studySet.overallSummary}
         </div>
-      </div>
+      </section>
 
-      {/* High-Yield Key Takeaways */}
+      {/* Key Takeaways */}
       {studySet.keyTakeaways && studySet.keyTakeaways.length > 0 && (
-        <div className="p-6 sm:p-8 bg-gradient-to-br from-indigo-50/50 via-white to-purple-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 border border-indigo-100 dark:border-slate-800 rounded-3xl shadow-sm space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 rounded-xl">
-                <Lightbulb className="w-4 h-4" />
-              </div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                High-Yield Key Takeaways
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ListChecks className="w-4 h-4 text-[var(--text-muted)]" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Key takeaways
               </h3>
             </div>
 
             <button
+              type="button"
               onClick={handleCopyTakeaways}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition shadow-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-md transition-colors"
             >
               {copiedTakeaways ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Copied!</span>
+                  <Check className="w-3.5 h-3.5 text-[var(--success)]" />
+                  <span>Copied</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Takeaways</span>
+                  <span>Copy list</span>
                 </>
               )}
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <ol className="divide-y divide-[var(--border-default)]">
             {studySet.keyTakeaways.map((takeaway, idx) => (
-              <div
-                key={idx}
-                className="p-4 bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl flex items-start gap-3 shadow-sm hover:border-indigo-300 dark:hover:border-indigo-700 transition"
-              >
-                <div className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                  {idx + 1}
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {takeaway}
-                </p>
-              </div>
+              <li key={idx} className="px-5 py-3.5 flex items-start gap-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+                <span className="font-mono text-xs text-[var(--accent-text)] font-medium tabular-nums mt-0.5 shrink-0 w-5">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span>{takeaway}</span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </section>
       )}
 
-      {/* Chapters & Interactive Timestamps */}
+      {/* Chapters */}
       {studySet.chapters && studySet.chapters.length > 0 && (
-        <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-5">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 rounded-xl">
-              <Clock className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Lecture Outline & Synced Timestamps
-              </h3>
-              <p className="text-xs text-slate-500">
-                Click any timestamp to jump to that moment in the video
-              </p>
-            </div>
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[var(--text-muted)]" />
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Synced chapter outline
+            </h3>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-[var(--border-default)]">
             {studySet.chapters.map((chapter, idx) => (
               <div
                 key={idx}
-                className="p-4 bg-slate-50 dark:bg-slate-800/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition group"
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-subtle)]/50 transition-colors"
               >
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-400">Chapter {idx + 1}</span>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
-                      {chapter.title}
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <div className="space-y-1 flex-1 min-w-0">
+                  <h4 className="text-sm font-medium text-[var(--text-primary)]">
+                    <span className="font-mono text-xs text-[var(--text-muted)] mr-2 tabular-nums">
+                      {idx + 1}.
+                    </span>
+                    {chapter.title}
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {chapter.summary}
                   </p>
                 </div>
@@ -139,15 +116,15 @@ export function SummaryNotes({ studySet, onSeekVideo }: SummaryNotesProps) {
                 <button
                   type="button"
                   onClick={() => onSeekVideo(chapter.timestampSeconds)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/60 border border-slate-200 dark:border-slate-700 rounded-xl transition shrink-0 self-start sm:self-center"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium text-[var(--accent-text)] bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-md transition-colors shrink-0 self-start sm:self-center"
                 >
-                  <Play className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-                  <span>Play at {chapter.timestampFormatted}</span>
+                  <Play className="w-3 h-3" />
+                  <span>{chapter.timestampFormatted}</span>
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -2,23 +2,22 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  PlaySquare,
   GraduationCap,
-  Sparkles,
+  MessageSquareText,
+  CalendarClock,
   FolderOpen,
-  Key,
+  KeyRound,
   User,
   LogOut,
   LogIn,
   Menu,
   X,
   Download,
-  Settings,
-  Crown,
   ChevronDown,
-  Bot,
+  Crown,
 } from 'lucide-react';
 import { StudentUser } from '@/types';
-import { YoutubeIcon } from '@/components/Icons';
 import { SUBSCRIPTION_ENABLED } from '@/config/subscription';
 import { isUserAdmin } from '@/config/admin';
 
@@ -39,6 +38,17 @@ interface NavbarProps {
   onSwitchMode?: (mode: 'youtube' | 'examSolver' | 'tutor' | 'copilot') => void;
 }
 
+const NAV_ITEMS: {
+  id: 'youtube' | 'examSolver' | 'tutor' | 'copilot';
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'youtube', label: 'Quiz Maker', icon: PlaySquare },
+  { id: 'examSolver', label: 'Question Solver', icon: GraduationCap },
+  { id: 'tutor', label: 'AI Tutor', icon: MessageSquareText },
+  { id: 'copilot', label: 'Planner', icon: CalendarClock },
+];
+
 export function Navbar({
   onOpenApiKeyModal,
   onOpenHistory,
@@ -50,7 +60,6 @@ export function Navbar({
   onOpenAccountModal,
   currentUser,
   savedCount,
-  hasApiKey,
   isPro = false,
   appMode = 'youtube',
   onSwitchMode,
@@ -59,7 +68,6 @@ export function Navbar({
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close profile dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -70,7 +78,6 @@ export function Navbar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close mobile drawer on ESC key
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -104,222 +111,169 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          
-          {/* ========================================================= */}
-          {/* LEFT: QuizTube Branding */}
-          {/* ========================================================= */}
+          {/* Left: Brand */}
           <button
+            type="button"
             onClick={() => handleNavClick('youtube')}
-            className="flex items-center gap-3 group text-left focus:outline-none shrink-0"
+            className="flex items-center gap-2.5 text-left shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200 shrink-0 border border-slate-200/50 dark:border-slate-800/50">
-              <img
-                src="/icon.png"
-                alt="Saberio AI"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white tracking-tight">
-                <span>Saberio AI</span>
-                {SUBSCRIPTION_ENABLED && isPro && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-amber-400 text-amber-950 rounded flex items-center gap-1 shadow-sm">
-                    <Crown className="w-2.5 h-2.5 fill-current" />
-                    PRO
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight">
-                AI-powered learning
-              </p>
+            <img
+              src="/icon.png"
+              alt="Saberio AI"
+              className="w-8 h-8 rounded-lg object-cover border border-[var(--border-default)] shrink-0"
+            />
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-[15px] tracking-tight text-[var(--text-primary)]">
+                Saberio AI
+              </span>
+              {SUBSCRIPTION_ENABLED && isPro && (
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] rounded-md">
+                  Pro
+                </span>
+              )}
             </div>
           </button>
 
-          {/* ========================================================= */}
-          {/* CENTER: Main Desktop Navigation */}
-          {/* ========================================================= */}
-          <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
-            {/* 1. YouTube Quiz */}
-            <button
-              type="button"
-              onClick={() => handleNavClick('youtube')}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                appMode === 'youtube'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
-              }`}
-            >
-              <YoutubeIcon className="w-4 h-4 text-red-500 shrink-0" />
-              <span>YouTube Quiz</span>
-            </button>
+          {/* Center: Clean segmented desktop navigation */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+              const active = appMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleNavClick(id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
 
-            {/* 2. University Solver */}
-            <button
-              type="button"
-              onClick={() => handleNavClick('examSolver')}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                appMode === 'examSolver'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4 text-purple-500 shrink-0" />
-              <span>University Solver</span>
-            </button>
+            <span className="w-px h-5 bg-[var(--border-default)] mx-1.5" aria-hidden="true" />
 
-            {/* 3. AI Tutor */}
-            <button
-              type="button"
-              onClick={() => handleNavClick('tutor')}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                appMode === 'tutor'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-pink-500 shrink-0" />
-              <span>AI Tutor</span>
-            </button>
-
-            {/* 4. Student Copilot */}
-            <button
-              type="button"
-              onClick={() => handleNavClick('copilot')}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                appMode === 'copilot'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-900/80'
-              }`}
-            >
-              <Bot className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Student Copilot</span>
-              <span className="px-1.5 py-0.2 text-[8px] font-extrabold uppercase bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full">
-                AI
-              </span>
-            </button>
-
-            {/* 4. Study Library */}
             <button
               type="button"
               onClick={handleLibraryClick}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-900/80 transition"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
-              <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span>Study Library</span>
+              <FolderOpen className="w-4 h-4 shrink-0" />
+              <span>Library</span>
               {savedCount > 0 && (
-                <span className="px-1.5 py-0.2 text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full">
+                <span className="px-1.5 py-0.5 text-[11px] font-medium tabular-nums bg-[var(--bg-subtle)] text-[var(--text-secondary)] rounded-md leading-none">
                   {savedCount}
                 </span>
               )}
             </button>
           </nav>
 
-          {/* ========================================================= */}
-          {/* RIGHT: User Profile & Actions */}
-          {/* ========================================================= */}
-          <div className="flex items-center gap-2.5">
-            {/* Optional Pro Upgrade button only if SUBSCRIPTION_ENABLED */}
+          {/* Right: Actions & Account */}
+          <div className="flex items-center gap-2">
             {SUBSCRIPTION_ENABLED && !isPro && onOpenUpgradeModal && (
               <button
+                type="button"
                 onClick={onOpenUpgradeModal}
-                className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 rounded-xl shadow-md shadow-amber-500/20 transition active:scale-95"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] bg-[var(--accent-soft)] hover:bg-[var(--accent-border)]/40 border border-[var(--accent-border)] rounded-lg transition-colors"
               >
-                <Crown className="w-3.5 h-3.5 fill-current" />
-                <span>Get Pro &middot; &#8377;149</span>
+                <Crown className="w-3.5 h-3.5" />
+                <span>Upgrade</span>
               </button>
             )}
 
-
-            {/* Profile Avatar & Dropdown Menu */}
             {currentUser ? (
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold transition"
-                  title="Account Menu"
+                  aria-expanded={profileDropdownOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-sm font-medium transition-colors"
                 >
                   {currentUser.avatarUrl ? (
                     <img
                       src={currentUser.avatarUrl}
                       alt={displayName}
-                      className="w-7 h-7 rounded-lg object-cover shrink-0 shadow-sm border border-indigo-500/30"
-                      onError={(e) => {
+                      className="w-6 h-6 rounded-md object-cover shrink-0"
+                      onError={e => {
                         (e.target as HTMLElement).style.display = 'none';
                       }}
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                    <span className="w-6 h-6 rounded-md bg-[var(--accent)] text-white flex items-center justify-center font-semibold text-xs shrink-0">
                       {userInitial}
-                    </div>
+                    </span>
                   )}
-                  <span className="hidden sm:inline font-medium text-slate-800 dark:text-slate-200 max-w-[100px] truncate">
+                  <span className="hidden sm:inline text-xs text-[var(--text-primary)] max-w-[120px] truncate">
                     {displayName}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:inline" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] hidden sm:inline" />
                 </button>
 
-                {/* Dropdown Box */}
                 {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl shadow-slate-950/10 py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
-                      <p className="font-bold text-slate-900 dark:text-white truncate">
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl shadow-lg py-1 z-50 text-xs"
+                  >
+                    <div className="px-3.5 py-2.5 border-b border-[var(--border-default)]">
+                      <p className="font-semibold text-[var(--text-primary)] truncate">
                         {currentUser.fullName || 'Student Account'}
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                         {currentUser.email}
                       </p>
-                      {SUBSCRIPTION_ENABLED && isPro && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.2 text-[9px] font-extrabold uppercase bg-amber-400 text-amber-950 rounded">
-                          <Crown className="w-2.5 h-2.5 fill-current" />
-                          Pro Member
-                        </span>
-                      )}
                     </div>
 
                     <div className="py-1">
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setProfileDropdownOpen(false);
                           if (onOpenAccountModal) onOpenAccountModal();
                           else onOpenAuthModal();
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300 font-medium"
+                        className="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-subtle)] flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors"
                       >
-                        <User className="w-4 h-4 text-slate-400" />
-                        <span>Profile & Account</span>
+                        <User className="w-4 h-4 text-[var(--text-muted)]" />
+                        <span>Account &amp; usage</span>
                       </button>
 
-                      {/* Admin-only: Gemini API Key connection */}
                       {isAdmin && (
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             setProfileDropdownOpen(false);
                             onOpenApiKeyModal();
                           }}
-                          className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300 font-medium"
+                          className="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-subtle)] flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors"
                         >
-                          <Key className="w-4 h-4 text-amber-500" />
-                          <span>Gemini API Key</span>
+                          <KeyRound className="w-4 h-4 text-[var(--text-muted)]" />
+                          <span>Gemini API key</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <div className="pt-1 border-t border-[var(--border-default)]">
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setProfileDropdownOpen(false);
                           onSignOut();
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2.5 text-red-600 dark:text-red-400 font-medium transition"
+                        className="w-full text-left px-3.5 py-2 hover:bg-[var(--danger-soft)] flex items-center gap-2.5 text-[var(--danger)] font-medium transition-colors"
                       >
                         <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
+                        <span>Sign out</span>
                       </button>
                     </div>
                   </div>
@@ -329,19 +283,19 @@ export function Navbar({
               <button
                 type="button"
                 onClick={onOpenAuthModal}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-xl shadow-sm transition active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Login</span>
+                <span>Sign in</span>
               </button>
             )}
 
-            {/* Mobile Hamburger Button */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 focus:outline-none transition"
-              aria-label="Open Navigation Menu"
+              className="md:hidden p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -349,114 +303,67 @@ export function Navbar({
         </div>
       </header>
 
-      {/* ========================================================= */}
-      {/* MOBILE NAVIGATION DRAWER */}
-      {/* ========================================================= */}
+      {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden animate-in fade-in duration-200">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 md:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40"
             onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
           />
 
-          {/* Drawer Panel */}
-          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800 shadow-2xl p-5 flex flex-col justify-between z-10 animate-in slide-in-from-right duration-250">
+          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-[var(--bg-surface)] border-l border-[var(--border-default)] p-5 flex flex-col justify-between z-10">
             <div>
-              {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--border-default)]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-200/50 dark:border-slate-800/50">
-                    <img
-                      src="/icon.png"
-                      alt="Saberio AI"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Saberio AI</h3>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">AI-powered learning</p>
-                  </div>
+                  <img
+                    src="/icon.png"
+                    alt="Saberio AI"
+                    className="w-7 h-7 rounded-lg object-cover border border-[var(--border-default)]"
+                  />
+                  <span className="font-semibold text-sm text-[var(--text-primary)]">Saberio AI</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-subtle)]"
+                  aria-label="Close navigation menu"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Main Navigation Links */}
               <div className="py-4 space-y-1">
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('youtube')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    appMode === 'youtube'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
-                  }`}
-                >
-                  <YoutubeIcon className="w-4 h-4 text-red-500 shrink-0" />
-                  <span>YouTube Quiz</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('examSolver')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    appMode === 'examSolver'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
-                  }`}
-                >
-                  <GraduationCap className="w-4 h-4 text-purple-500 shrink-0" />
-                  <span>University Solver</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('tutor')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    appMode === 'tutor'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 text-pink-500 shrink-0" />
-                  <span>AI Tutor</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('copilot')}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    appMode === 'copilot'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/80'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Bot className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Student Copilot</span>
-                  </div>
-                  <span className="px-1.5 py-0.2 text-[8px] font-extrabold uppercase bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full">
-                    AI
-                  </span>
-                </button>
+                {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+                  const active = appMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleNavClick(id)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
 
                 <button
                   type="button"
                   onClick={handleLibraryClick}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                  <span className="flex items-center gap-3">
+                    <FolderOpen className="w-4 h-4 shrink-0" />
                     <span>Study Library</span>
-                  </div>
+                  </span>
                   {savedCount > 0 && (
-                    <span className="px-2 py-0.5 text-[10px] font-bold bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 rounded-full">
+                    <span className="px-2 py-0.5 text-xs tabular-nums bg-[var(--bg-subtle)] text-[var(--text-secondary)] rounded-md">
                       {savedCount}
                     </span>
                   )}
@@ -469,24 +376,23 @@ export function Navbar({
                       setMobileMenuOpen(false);
                       onOpenApkModal();
                     }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-soft)] transition-colors"
                   >
-                    <Download className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Download Android App</span>
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>Android App</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Drawer Footer / Profile section */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="pt-4 border-t border-[var(--border-default)] space-y-2">
               {currentUser ? (
                 <>
-                  <div className="px-3 py-2 bg-slate-50 dark:bg-slate-900 rounded-xl">
-                    <p className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                  <div className="px-3 py-2 bg-[var(--bg-subtle)] rounded-lg">
+                    <p className="font-semibold text-xs text-[var(--text-primary)] truncate">
                       {currentUser.fullName || 'Student'}
                     </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
                       {currentUser.email}
                     </p>
                   </div>
@@ -498,13 +404,12 @@ export function Navbar({
                       if (onOpenAccountModal) onOpenAccountModal();
                       else onOpenAuthModal();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                   >
-                    <User className="w-4 h-4 text-slate-400" />
-                    <span>Profile & Account</span>
+                    <User className="w-4 h-4" />
+                    <span>Account &amp; usage</span>
                   </button>
 
-                  {/* Admin-only: Gemini API Key connection */}
                   {isAdmin && (
                     <button
                       type="button"
@@ -512,13 +417,12 @@ export function Navbar({
                         setMobileMenuOpen(false);
                         onOpenApiKeyModal();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                     >
-                      <Key className="w-4 h-4 text-amber-500" />
-                      <span>Gemini API Key</span>
+                      <KeyRound className="w-4 h-4" />
+                      <span>Gemini API key</span>
                     </button>
                   )}
-
 
                   <button
                     type="button"
@@ -526,10 +430,10 @@ export function Navbar({
                       setMobileMenuOpen(false);
                       onSignOut();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)]"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Sign Out</span>
+                    <span>Sign out</span>
                   </button>
                 </>
               ) : (
@@ -539,10 +443,10 @@ export function Navbar({
                     setMobileMenuOpen(false);
                     onOpenAuthModal();
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
+                  className="w-full py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>Login / Register</span>
+                  <span>Sign in / Register</span>
                 </button>
               )}
             </div>

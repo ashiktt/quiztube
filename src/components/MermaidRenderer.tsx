@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
-import { Code, Check, Copy, AlertCircle, Sparkles } from 'lucide-react';
+import { Check, Copy, AlertCircle, GitBranch } from 'lucide-react';
 
 interface MermaidRendererProps {
   code: string;
@@ -27,7 +27,7 @@ export function MermaidRenderer({ code, title, className = '' }: MermaidRenderer
         setError(null);
         mermaid.initialize({
           startOnLoad: false,
-          theme: 'default',
+          theme: 'neutral',
           securityLevel: 'loose',
           flowchart: {
             useMaxWidth: true,
@@ -35,12 +35,12 @@ export function MermaidRenderer({ code, title, className = '' }: MermaidRenderer
             curve: 'basis',
           },
           themeVariables: {
-            primaryColor: '#6366f1',
-            primaryTextColor: '#1e1b4b',
-            primaryBorderColor: '#4f46e5',
-            lineColor: '#6366f1',
-            secondaryColor: '#ec4899',
-            tertiaryColor: '#f3f4f6',
+            primaryColor: '#eff8f7',
+            primaryTextColor: '#101917',
+            primaryBorderColor: '#0f766e',
+            lineColor: '#42514e',
+            secondaryColor: '#f2f5f4',
+            tertiaryColor: '#fafbfb',
           },
         });
 
@@ -52,19 +52,16 @@ export function MermaidRenderer({ code, title, className = '' }: MermaidRenderer
           .trim();
 
         const { svg } = await mermaid.render(id, cleanCode);
-        if (isMounted) {
-          setSvgContent(svg);
-        }
-      } catch (err: any) {
+        if (isMounted) setSvgContent(svg);
+      } catch (err) {
         console.warn('Mermaid rendering warning:', err);
         if (isMounted) {
-          setError('Could not render visual diagram layout. Showing structured diagram code.');
+          setError('Could not render diagram layout. Showing Mermaid source instead.');
         }
       }
     };
 
     renderDiagram();
-
     return () => {
       isMounted = false;
     };
@@ -73,63 +70,64 @@ export function MermaidRenderer({ code, title, className = '' }: MermaidRenderer
   const handleCopy = () => {
     navigator.clipboard.writeText(code);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (
-    <div className={`p-4 sm:p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-3 ${className}`}>
-      {/* Title & Actions */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-indigo-500" />
-          <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-            {title || 'Visual Concept Flowchart'}
+    <div
+      className={`p-4 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-3 ${className}`}
+    >
+      <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-default)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <GitBranch className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+          <h4 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+            {title || 'Concept flowchart'}
           </h4>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowRaw(!showRaw)}
-            className="px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
+            className="px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-md transition-colors"
           >
-            {showRaw ? 'View Diagram' : 'View Code'}
+            {showRaw ? 'Diagram' : 'Source'}
           </button>
           <button
             type="button"
             onClick={handleCopy}
-            className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            title="Copy diagram markup"
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-md hover:bg-[var(--bg-subtle)] transition-colors"
+            title="Copy Mermaid source"
+            aria-label="Copy Mermaid source"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
 
       {showRaw ? (
-        <pre className="p-3 bg-slate-950 text-slate-200 rounded-xl text-xs overflow-x-auto font-mono">
+        <pre className="p-3 bg-[#0f1716] text-[#e6eeec] rounded-lg text-xs overflow-x-auto font-mono">
           {code}
         </pre>
       ) : error ? (
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-xl border border-amber-200 dark:border-amber-800">
+          <div className="flex items-center gap-2 text-xs text-[var(--warning)] bg-[var(--warning-soft)] p-2.5 rounded-lg border border-[var(--warning-border)]">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <pre className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs overflow-x-auto font-mono text-slate-700 dark:text-slate-300">
+          <pre className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg text-xs overflow-x-auto font-mono text-[var(--text-secondary)]">
             {code}
           </pre>
         </div>
+      ) : svgContent ? (
+        <div
+          ref={containerRef}
+          className="w-full overflow-x-auto flex justify-center p-3 bg-white rounded-lg border border-[var(--border-default)]"
+          dangerouslySetInnerHTML={{ __html: svgContent }}
+        />
       ) : (
-        <div className="relative">
-          <div
-            ref={containerRef}
-            dangerouslySetInnerHTML={{ __html: svgContent }}
-            className="overflow-x-auto no-scrollbar flex justify-start sm:justify-center py-2 min-h-[140px] [&>svg]:min-w-[280px] sm:[&>svg]:min-w-0 [&>svg]:max-w-none sm:[&>svg]:max-w-full [&>svg]:h-auto px-1"
-          />
-          <div className="sm:hidden text-center pt-1">
-            <span className="text-[10px] text-slate-400">↔ Swipe horizontally to explore diagram</span>
-          </div>
+        <div className="h-28 flex items-center justify-center text-xs text-[var(--text-muted)]">
+          Rendering diagram…
         </div>
       )}
     </div>

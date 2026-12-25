@@ -47,69 +47,67 @@ export function ApkDownloadSection({
   const content = (
     <div className="space-y-6 max-w-2xl mx-auto">
       {/* Header Banner */}
-      <div className="p-6 bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 rounded-3xl text-white shadow-xl relative overflow-hidden border border-indigo-500/30">
-        <div className="relative z-10 space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-emerald-400 text-emerald-950 rounded-full">
-              Official Release
-            </span>
-            <span className="text-xs text-indigo-200 font-mono">
-              Version {APK_CONFIG.version}
-            </span>
-          </div>
+      <div className="p-6 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-xl space-y-3">
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] rounded-md">
+            Official Release
+          </span>
+          <span className="text-xs text-[var(--text-muted)] font-mono">
+            v{APK_CONFIG.version}
+          </span>
+        </div>
 
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-            Download Saberio AI for Android
-          </h2>
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Download Saberio AI for Android
+        </h2>
 
-          <p className="text-xs sm:text-sm text-indigo-200 leading-relaxed">
-            Get the full native Android app experience with offline study set caching, hardware-accelerated lecture quizzes, and 24/7 AI Tutor access on your phone.
-          </p>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+          Install the Android app for offline study set caching, lecture quizzes, and AI Tutor access on mobile.
+        </p>
 
-          {/* Quick Specs Pill Grid */}
-          <div className="flex flex-wrap gap-2 pt-2 text-[11px] text-indigo-100">
-            <span className="px-2.5 py-1 bg-white/10 rounded-xl flex items-center gap-1.5 backdrop-blur-xs">
-              <HardDrive className="w-3.5 h-3.5 text-indigo-300" />
-              <span>{APK_CONFIG.fileSize}</span>
-            </span>
-            <span className="px-2.5 py-1 bg-white/10 rounded-xl flex items-center gap-1.5 backdrop-blur-xs">
-              <Smartphone className="w-3.5 h-3.5 text-indigo-300" />
-              <span>{APK_CONFIG.minAndroidVersion}</span>
-            </span>
-            <span className="px-2.5 py-1 bg-white/10 rounded-xl flex items-center gap-1.5 backdrop-blur-xs">
-              <Calendar className="w-3.5 h-3.5 text-indigo-300" />
-              <span>Updated {APK_CONFIG.releaseDate}</span>
-            </span>
-          </div>
+        {/* Quick Specs */}
+        <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-[var(--text-secondary)]">
+          <span className="px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-md inline-flex items-center gap-1.5">
+            <HardDrive className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <span>{APK_CONFIG.fileSize}</span>
+          </span>
+          <span className="px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-md inline-flex items-center gap-1.5">
+            <Smartphone className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <span>{APK_CONFIG.minAndroidVersion}</span>
+          </span>
+          <span className="px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-md inline-flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <span>Updated {APK_CONFIG.releaseDate}</span>
+          </span>
         </div>
       </div>
 
       {/* Main Download Button Card */}
-      <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-4 text-center">
+      <div className="p-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-4 text-center">
         <button
           type="button"
           onClick={handleDownload}
-          className="w-full py-4 px-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-emerald-600/20 transition transform active:scale-98 flex items-center justify-center gap-3 cursor-pointer"
+          className="w-full py-3 px-6 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Download className="w-5 h-5 animate-bounce" />
+          <Download className="w-4 h-4" />
           <span>Download APK (v{APK_CONFIG.version})</span>
         </button>
 
         {downloadStarted && (
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Download started! Follow the installation steps below.</span>
+          <div className="p-3 bg-[var(--success-soft)] border border-[var(--success-border)] rounded-lg text-xs text-[var(--success)] flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Download started. Follow the installation steps below.</span>
           </div>
         )}
 
         {/* Direct Distribution Disclaimer */}
-        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-2xl text-left space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <span>Direct Website Distribution Notice</span>
+        <div className="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg text-left space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+            <ShieldCheck className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+            <span>Direct distribution notice</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            This APK is digitally signed and distributed directly from the official Saberio AI website (not distributed through Google Play Store). It contains the exact same secure code, Supabase account sync, and verified student features.
+          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            This APK is signed and distributed directly from the official Saberio AI website (not Google Play Store). It includes full account sync across web and mobile.
           </p>
         </div>
       </div>

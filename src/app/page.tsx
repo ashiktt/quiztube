@@ -2,29 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Sparkles,
   BookOpen,
-  Layers,
-  FileText,
   Clock,
-  Play,
   FileDown,
   ArrowLeft,
-  ArrowRight,
-  GraduationCap,
-  Award,
-  Flame,
-  CheckCircle2,
-  Brain,
-  Lightbulb,
-  Share2,
-  FolderOpen,
   PlusCircle,
-  AlertTriangle,
-  ExternalLink,
-  Crown,
-  ShieldCheck,
-  Bot,
+  LayoutGrid,
+  Award,
 } from 'lucide-react';
 import {
   LectureStudySet,
@@ -38,10 +22,10 @@ import {
   UserUsageSummary,
 } from '@/types';
 import { Navbar } from '@/components/Navbar';
+import { WorkspaceOverview } from '@/components/WorkspaceOverview';
 import { LectureInput } from '@/components/LectureInput';
 import { VideoPlayer } from '@/components/VideoPlayer';
 import { QuizInterface } from '@/components/QuizInterface';
-import { FlashcardsDeck } from '@/components/FlashcardsDeck';
 import { SummaryNotes } from '@/components/SummaryNotes';
 import { CheatsheetView } from '@/components/CheatsheetView';
 import { ExportModal } from '@/components/ExportModal';
@@ -70,7 +54,6 @@ import {
   deleteSolvedExam,
   fetchAndMergeCloudSolvedExams,
   getSavedTutorConversations,
-  saveTutorConversation,
   deleteTutorConversation,
   fetchAndMergeCloudTutorConversations,
 } from '@/lib/storage';
@@ -109,7 +92,6 @@ export default function Home() {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [hasServerKey, setHasServerKey] = useState(false);
 
-  // Fetch live usage & subscription status
   const refreshUserUsage = useCallback(async (userId?: string, userEmail?: string) => {
     try {
       const targetUserId = userId ?? currentUser?.id;
@@ -131,7 +113,6 @@ export default function Home() {
     }
   }, [currentUser?.id, currentUser?.email]);
 
-  // Initial load & Supabase sync
   useEffect(() => {
     const initialSets = getSavedStudySets();
     setSavedSets(initialSets);
@@ -141,7 +122,6 @@ export default function Home() {
     setSavedTutorConversations(initialTutorConvs);
     const localKey = getStoredApiKey();
 
-    // Check server environment variable status (e.g. Vercel)
     fetch('/api/status')
       .then(res => res.json())
       .then(data => {
@@ -153,7 +133,6 @@ export default function Home() {
         setHasApiKey(Boolean(localKey));
       });
 
-    // Check for auth callback error or password reset URL params
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const authErr = urlParams.get('auth_error');
@@ -168,7 +147,6 @@ export default function Home() {
       }
     }
 
-    // Check current student auth
     getCurrentStudent().then(student => {
       setCurrentUser(student);
       if (student) {
@@ -188,7 +166,6 @@ export default function Home() {
       }
     });
 
-    // Listen for auth changes
     const unsubscribe = onAuthStateChange(student => {
       setCurrentUser(student);
       if (student) {
@@ -340,8 +317,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors">
-      {/* Navbar */}
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-white">
       <Navbar
         onOpenApiKeyModal={() => setApiKeyModalOpen(true)}
         onOpenHistory={() => setHistoryDrawerOpen(true)}
@@ -370,9 +346,8 @@ export default function Home() {
         }}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 sm:pb-8 space-y-6 sm:space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-20 sm:pb-12">
         {appMode === 'copilot' ? (
-          /* Student Copilot - AI Automation Assistant Mode */
           <StudentCopilotView
             userId={currentUser?.id}
             userEmail={currentUser?.email}
@@ -381,7 +356,6 @@ export default function Home() {
             onOpenAuthModal={() => setAuthModalOpen(true)}
           />
         ) : appMode === 'tutor' ? (
-          /* AI Tutor Interactive Chat Mode */
           <AITutorView
             initialContext={tutorContext}
             onClearContext={() => setTutorContext(null)}
@@ -402,14 +376,13 @@ export default function Home() {
             onConversationUpdated={() => setSavedTutorConversations(getSavedTutorConversations())}
             isPro={isPro}
             onOpenUpgradeModal={() => setProModalOpen(true)}
-            onPracticeTopic={topic => {
+            onPracticeTopic={() => {
               setAppMode('youtube');
               setStudySet(null);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         ) : appMode === 'examSolver' ? (
-          /* University Question Solver Mode */
           <UniversityQuestionSolver
             onBackToYouTube={() => {
               setActiveSolvedExam(null);
@@ -421,114 +394,49 @@ export default function Home() {
             userId={currentUser?.id}
             userEmail={currentUser?.email}
             activeSolvedExam={activeSolvedExam}
-            onExamSolved={() => setSavedExams(getSavedSolvedExams())}
+            onExamSolved={exam => {
+              saveSolvedExam(exam);
+              setSavedExams(getSavedSolvedExams());
+            }}
             usageSummary={userUsage}
             isPro={isPro}
             onOpenUpgradeModal={() => setProModalOpen(true)}
             onQuotaUsed={() => refreshUserUsage(currentUser?.id, currentUser?.email)}
           />
         ) : !studySet ? (
-          /* Landing / Input Screen */
-          <div className="space-y-8">
-            {/* Top Feature Switcher Banners Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* 1. University Solver Banner Card */}
-              <div className="p-4 sm:p-5 bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 rounded-3xl text-white shadow-xl flex flex-col justify-between gap-4 border border-indigo-500/30">
-                <div className="flex items-start gap-3 text-left">
-                  <div className="p-2.5 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-2xl text-white shadow-md shrink-0">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-extrabold text-xs sm:text-sm">
-                        Advanced Question Solver
-                      </h4>
-                    </div>
-                    <p className="text-[11px] text-indigo-200 mt-1 leading-relaxed">
-                      Generate structured model answers (2, 5, 10, 15 M) with Mermaid diagrams and export PDF booklets.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setAppMode('examSolver')}
-                  className="w-full py-2 bg-white text-indigo-900 hover:bg-indigo-50 font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <span>Launch Question Solver</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* 2. AI Tutor Banner Card */}
-              <div className="p-4 sm:p-5 bg-gradient-to-r from-purple-900 via-pink-900 to-slate-900 rounded-3xl text-white shadow-xl flex flex-col justify-between gap-4 border border-purple-500/30">
-                <div className="flex items-start gap-3 text-left">
-                  <div className="p-2.5 bg-gradient-to-tr from-pink-500 to-purple-500 rounded-2xl text-white shadow-md shrink-0">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-extrabold text-xs sm:text-sm">
-                        Saberio AI Tutor
-                      </h4>
-                      {SUBSCRIPTION_ENABLED && isPro && (
-                        <span className="px-1.5 py-0.2 text-[8px] font-extrabold uppercase bg-pink-400 text-pink-950 rounded-full">
-                          PRO
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-pink-200 mt-1 leading-relaxed">
-                      Socratic learning mode, mistake diagnosis, step-by-step logic derivations, and voice chat.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTutorContext(null);
-                    setActiveTutorConversation(null);
-                    setAppMode('tutor');
-                  }}
-                  className="w-full py-2 bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <span>Chat with AI Tutor</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* 3. Student Copilot Banner Card */}
-              <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 rounded-3xl text-white shadow-xl flex flex-col justify-between gap-4 border border-emerald-500/30 sm:col-span-2 lg:col-span-1">
-                <div className="flex items-start gap-3 text-left">
-                  <div className="p-2.5 bg-gradient-to-tr from-emerald-500 to-teal-500 rounded-2xl text-white shadow-md shrink-0">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-extrabold text-xs sm:text-sm">
-                        Student Copilot
-                      </h4>
-                      <span className="px-1.5 py-0.2 text-[8px] font-extrabold uppercase bg-emerald-400 text-emerald-950 rounded-full">
-                        AUTOMATION
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-emerald-200 mt-1 leading-relaxed">
-                      Transform college notices, exam schedules, and PDFs into verified events, study checkpoints, and n8n reminders.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setAppMode('copilot')}
-                  className="w-full py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <span>Launch Student Copilot</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
+          <WorkspaceOverview
+            currentUser={currentUser}
+            savedSets={savedSets}
+            savedExams={savedExams}
+            savedTutorConversations={savedTutorConversations}
+            usageSummary={userUsage}
+            isPro={isPro}
+            onSwitchMode={mode => {
+              if (mode === 'youtube') setActiveSolvedExam(null);
+              setAppMode(mode);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenLibrary={() => setHistoryDrawerOpen(true)}
+            onOpenAuthModal={() => setAuthModalOpen(true)}
+            onOpenUpgradeModal={() => setProModalOpen(true)}
+            onSelectStudySet={set => {
+              setStudySet(set);
+              setActiveTab('cheatsheet');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectExam={exam => {
+              setActiveSolvedExam(exam);
+              setAppMode('examSolver');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectTutorConversation={conv => {
+              setActiveTutorConversation(conv);
+              setTutorContext(conv.context || null);
+              setAppMode('tutor');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onLoadSample={handleLoadSample}
+          >
             <LectureInput
               onGenerate={handleGenerateQuiz}
               isLoading={isGenerating}
@@ -537,127 +445,89 @@ export default function Home() {
               isPro={isPro}
               onOpenUpgradeModal={() => setProModalOpen(true)}
             />
-
-            {/* Feature Highlights Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6">
-              <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm hover:shadow-md transition">
-                <div className="p-3 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 rounded-2xl w-fit">
-                  <Play className="w-6 h-6 text-red-500 fill-red-500" />
-                </div>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Timestamp-Synced Review
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Every question and explanation maps to the exact video timestamp. If you miss a question, 1-click jumps the lecture player to where the concept is taught.
-                </p>
-              </div>
-
-              <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm hover:shadow-md transition">
-                <div className="p-3 bg-purple-50 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 rounded-2xl w-fit">
-                  <Sparkles className="w-6 h-6 text-purple-600" />
-                </div>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Visual Study Cheatsheet & Diagrams
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Generates interactive visual flowcharts (Mermaid), core formula cards, comparison tables, and exam pitfall analysis.
-                </p>
-              </div>
-
-              <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm hover:shadow-md transition">
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 rounded-2xl w-fit">
-                  <FileDown className="w-6 h-6 text-emerald-600" />
-                </div>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Printable Assessment & PDF Export
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Export quizzes and cheatsheets as student-ready printable PDFs with separate answer keys, detailed explanations, and Markdown notes.
-                </p>
-              </div>
-            </div>
-          </div>
+          </WorkspaceOverview>
         ) : (
           /* Active Study Set Workspace */
-          <div className="space-y-6 animate-in fade-in duration-300">
-            {/* Top Workspace Header */}
-            <div className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-6">
+            {/* Workspace Header */}
+            <div className="p-5 sm:p-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5 flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <button
+                    type="button"
                     onClick={() => setStudySet(null)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 mr-2"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] mr-1"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Input</span>
+                    <span>Back</span>
                   </button>
-
-                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 rounded-md border border-indigo-200 dark:border-indigo-800">
-                    {studySet.difficulty} Level
+                  <span className="text-[var(--border-strong)]" aria-hidden="true">/</span>
+                  <span className="px-2 py-0.5 text-[11px] font-medium capitalize bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] rounded-md">
+                    {studySet.difficulty}
                   </span>
-
-                  <span className="text-xs text-slate-400 font-mono">
-                    {studySet.questions.length} Questions • Visual Cheatsheet & Formulas
+                  <span className="text-[var(--text-muted)] tabular-nums">
+                    {studySet.questions.length} questions
                   </span>
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight line-clamp-2">
+                <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight line-clamp-2">
                   {studySet.videoTitle}
                 </h1>
-                <p className="text-xs text-slate-500">{studySet.channelTitle}</p>
+                <p className="text-xs text-[var(--text-muted)]">{studySet.channelTitle}</p>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setExportModalOpen(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg transition-colors"
                 >
-                  <FileDown className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>Export Materials</span>
+                  <FileDown className="w-4 h-4 text-[var(--text-muted)]" />
+                  <span>Export</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setStudySet(null)}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-md shadow-indigo-500/20"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>New Lecture</span>
+                  <span>New lecture</span>
                 </button>
               </div>
             </div>
 
             {/* Study Workspace Split View */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: Embedded Video & Chapter Outline (Sticky on Desktop) */}
+              {/* Left Column: Embedded Video & Chapter Timeline */}
               <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
                 <VideoPlayer
                   videoId={studySet.videoId}
                   currentTimestamp={currentVideoTimestamp}
                 />
 
-                {/* Quick Chapter Shortcuts */}
                 {studySet.chapters && studySet.chapters.length > 0 && (
-                  <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-2.5">
+                  <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                        <span>Lecture Timeline</span>
+                      <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                        <span>Chapters</span>
                       </span>
-                      <span className="text-[10px] text-slate-400">Click to jump video</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">Click to seek</span>
                     </div>
 
-                    <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1 scrollbar-thin">
+                    <div className="space-y-1 max-h-56 overflow-y-auto pr-1 scrollbar-thin">
                       {studySet.chapters.map((ch, idx) => (
                         <button
                           key={idx}
+                          type="button"
                           onClick={() => handleSeekVideo(ch.timestampSeconds)}
-                          className="w-full p-2 rounded-xl text-left text-xs hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition flex items-center justify-between group"
+                          className="w-full px-2.5 py-2 rounded-lg text-left text-xs hover:bg-[var(--bg-subtle)] transition-colors flex items-center justify-between gap-2 group"
                         >
-                          <span className="font-medium text-slate-800 dark:text-slate-200 line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                          <span className="font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] line-clamp-1">
                             {ch.title}
                           </span>
-                          <span className="font-mono text-[11px] text-slate-400 font-bold shrink-0 ml-2 group-hover:text-indigo-500">
+                          <span className="font-mono text-[11px] text-[var(--accent-text)] tabular-nums shrink-0">
                             {ch.timestampFormatted}
                           </span>
                         </button>
@@ -667,30 +537,37 @@ export default function Home() {
                 )}
               </div>
 
-              {/* Right Column: Tabbed Interactive Study Hub */}
+              {/* Right Column: Clean Underline Tabs + Active Panel */}
               <div className="lg:col-span-7 space-y-6">
-                {/* Navigation Tabs */}
-                <div className="flex items-center p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm gap-1">
+                <div
+                  role="tablist"
+                  aria-label="Study material view"
+                  className="flex items-center gap-1 border-b border-[var(--border-default)]"
+                >
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'cheatsheet'}
                     onClick={() => setActiveTab('cheatsheet')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl transition ${
+                    className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
                       activeTab === 'cheatsheet'
-                        ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/20'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'border-[var(--accent)] text-[var(--accent-text)]'
+                        : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <Sparkles className="w-4 h-4 text-amber-300" />
-                    <span>Visual Cheatsheet</span>
+                    <LayoutGrid className="w-4 h-4" />
+                    <span>Cheatsheet</span>
                   </button>
 
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'quiz'}
                     onClick={() => setActiveTab('quiz')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl transition ${
+                    className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors tabular-nums ${
                       activeTab === 'quiz'
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'border-[var(--accent)] text-[var(--accent-text)]'
+                        : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Award className="w-4 h-4" />
@@ -699,11 +576,13 @@ export default function Home() {
 
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'summary'}
                     onClick={() => setActiveTab('summary')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl transition ${
+                    className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
                       activeTab === 'summary'
-                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'border-[var(--accent)] text-[var(--accent-text)]'
+                        : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <BookOpen className="w-4 h-4" />
@@ -711,7 +590,6 @@ export default function Home() {
                   </button>
                 </div>
 
-                {/* Tab Views */}
                 {activeTab === 'cheatsheet' && (
                   <CheatsheetView
                     studySet={studySet}
@@ -744,7 +622,6 @@ export default function Home() {
         )}
       </main>
 
-      {/* Modals & Slide-out Drawers */}
       <ApiKeyModal
         isOpen={apiKeyModalOpen}
         onClose={() => setApiKeyModalOpen(false)}
@@ -824,7 +701,6 @@ export default function Home() {
         }}
       />
 
-      {/* QuizTube Pro Upgrade Modal */}
       <ProUpgradeModal
         isOpen={proModalOpen}
         onClose={() => setProModalOpen(false)}
@@ -835,13 +711,11 @@ export default function Home() {
         }}
       />
 
-      {/* Android APK Download Modal */}
       <ApkDownloadSection
         isOpen={apkModalOpen}
         onClose={() => setApkModalOpen(false)}
       />
 
-      {/* Account & Subscription Dashboard View */}
       {accountModalOpen && (
         <AccountSubscriptionView
           user={currentUser}
@@ -855,7 +729,6 @@ export default function Home() {
         />
       )}
 
-      {/* Legal & Policy Modals */}
       <LegalModals
         type={legalModalType}
         onClose={() => setLegalModalType(null)}
@@ -869,9 +742,8 @@ export default function Home() {
         />
       )}
 
-      {/* Professional Responsive Footer */}
       <Footer
-        onSwitchMode={(mode) => {
+        onSwitchMode={mode => {
           if (mode === 'youtube') {
             setActiveSolvedExam(null);
           }
@@ -880,9 +752,8 @@ export default function Home() {
         }}
         onOpenHistory={() => setHistoryDrawerOpen(true)}
         onOpenApkModal={() => setApkModalOpen(true)}
-        onOpenLegalModal={(type) => setLegalModalType(type)}
+        onOpenLegalModal={type => setLegalModalType(type)}
       />
     </div>
   );
 }
-

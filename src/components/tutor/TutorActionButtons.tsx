@@ -2,14 +2,14 @@
 
 import React from 'react';
 import {
-  Sparkles,
   HelpCircle,
   Compass,
   Repeat,
-  CheckCircle,
+  CheckCircle2,
   FileQuestion,
   Layers,
-  Zap,
+  BookOpen,
+  Lightbulb,
 } from 'lucide-react';
 import { TutorSuggestedAction } from '@/types';
 
@@ -24,7 +24,6 @@ export function TutorActionButtons({
   suggestedActions,
   onActionClick,
 }: TutorActionButtonsProps) {
-  // Consolidate actions
   const actionList: TutorSuggestedAction[] = [];
 
   if (suggestedActions && suggestedActions.length > 0) {
@@ -33,28 +32,28 @@ export function TutorActionButtons({
     actions.forEach(act => {
       switch (act) {
         case 'explain_simpler':
-          actionList.push({ label: 'Explain Simpler', action: 'simplify' });
+          actionList.push({ label: 'Explain simpler', action: 'simplify' });
           break;
         case 'show_example':
-          actionList.push({ label: 'Show Real Example', action: 'example' });
+          actionList.push({ label: 'Show example', action: 'example' });
           break;
         case 'test_me':
-          actionList.push({ label: 'Test My Understanding', action: 'practice' });
+          actionList.push({ label: 'Test understanding', action: 'practice' });
           break;
         case 'guide_me':
-          actionList.push({ label: 'Guide Me (Socratic)', action: 'socratic' });
+          actionList.push({ label: 'Guide me (Socratic)', action: 'socratic' });
           break;
         case 'show_solution':
-          actionList.push({ label: 'Show Full Solution', action: 'solution' });
+          actionList.push({ label: 'Full solution', action: 'solution' });
           break;
         case 'try_similar':
-          actionList.push({ label: 'Try Similar Problem', action: 'similar' });
+          actionList.push({ label: 'Try similar problem', action: 'similar' });
           break;
         case 'generate_quiz':
-          actionList.push({ label: 'Generate Quiz', action: 'practice' });
+          actionList.push({ label: 'Generate quiz', action: 'practice' });
           break;
         case 'create_flashcards':
-          actionList.push({ label: 'Create Flashcards', action: 'flashcards' });
+          actionList.push({ label: 'Create flashcards', action: 'flashcards' });
           break;
         default:
           actionList.push({ label: act.replace(/_/g, ' '), action: 'practice' });
@@ -65,30 +64,31 @@ export function TutorActionButtons({
   if (actionList.length === 0) return null;
 
   const getActionIcon = (actionType: string) => {
+    const cls = 'w-3.5 h-3.5 text-[var(--accent-text)] shrink-0';
     switch (actionType) {
       case 'simplify':
-        return <Zap className="w-3.5 h-3.5 text-amber-500" />;
+        return <Lightbulb className={cls} />;
       case 'example':
-        return <Sparkles className="w-3.5 h-3.5 text-indigo-500" />;
+        return <BookOpen className={cls} />;
       case 'practice':
-        return <HelpCircle className="w-3.5 h-3.5 text-emerald-500" />;
+        return <HelpCircle className={cls} />;
       case 'socratic':
-        return <Compass className="w-3.5 h-3.5 text-purple-500" />;
+        return <Compass className={cls} />;
       case 'solution':
-        return <CheckCircle className="w-3.5 h-3.5 text-blue-500" />;
+        return <CheckCircle2 className={cls} />;
       case 'similar':
-        return <Repeat className="w-3.5 h-3.5 text-cyan-500" />;
+        return <Repeat className={cls} />;
       case 'flashcards':
-        return <Layers className="w-3.5 h-3.5 text-rose-500" />;
+        return <Layers className={cls} />;
       default:
-        return <FileQuestion className="w-3.5 h-3.5 text-indigo-500" />;
+        return <FileQuestion className={cls} />;
     }
   };
 
   return (
-    <div className="pt-2 space-y-1.5">
-      <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block pl-1">
-        Next Learning Steps:
+    <div className="pt-2 space-y-2">
+      <span className="text-[11px] font-medium text-[var(--text-muted)] block">
+        Next steps
       </span>
       <div className="flex flex-wrap gap-2">
         {actionList.map((item, idx) => (
@@ -96,7 +96,7 @@ export function TutorActionButtons({
             key={idx}
             type="button"
             onClick={() => onActionClick(item)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-white hover:bg-indigo-50 dark:bg-slate-900 dark:hover:bg-slate-800/90 text-slate-800 dark:text-slate-200 text-xs font-semibold shadow-xs hover:border-indigo-400 dark:hover:border-indigo-700 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] text-[var(--text-primary)] text-xs font-medium transition-colors"
           >
             {getActionIcon(item.action)}
             <span>{item.label}</span>

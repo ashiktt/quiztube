@@ -15,18 +15,18 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#020617' },
+    { media: '(prefers-color-scheme: light)', color: '#fafbfb' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1110' },
   ],
 };
 
 export const metadata: Metadata = {
-  title: 'Saberio AI - Convert YouTube Lectures to Quizzes & Study Sets',
-  description: 'AI-powered active recall tool that converts educational YouTube lectures into interactive quizzes, spaced repetition flashcards, and timestamped study notes for students.',
+  title: 'Saberio AI — Academic Study & Assessment Platform',
+  description:
+    'Convert university lectures into timestamp-synced quizzes and structured cheatsheets, solve mark-scaled exam papers, and study with an academic AI tutor.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -52,7 +52,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        {children}
+      </body>
     </html>
   );
 }

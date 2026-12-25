@@ -1,32 +1,110 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-}
+  /* Light Theme — Neutral Academic Palette + Restrained Teal Accent */
+  --bg-canvas: #fafbfb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f5f4;
+  --bg-muted: #e9eeed;
+  --bg-inset: #f7f9f8;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --border-default: #dfe5e3;
+  --border-strong: #c7d1ce;
+
+  --text-primary: #101917;
+  --text-secondary: #42514e;
+  --text-muted: #667572;
+
+  /* Accent: Restrained Emerald / Teal */
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #eff8f7;
+  --accent-border: #b7ddd9;
+  --accent-text: #0f766e;
+
+  /* Semantics */
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --danger: #be123c;
+  --danger-soft: #fff1f2;
+  --danger-border: #fecdd3;
+
+  /* Backwards-compatible aliases */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #020617;
-    --foreground: #f8fafc;
+    --bg-canvas: #0b1110;
+    --bg-surface: #111918;
+    --bg-subtle: #16211f;
+    --bg-muted: #1e2b29;
+    --bg-inset: #0e1615;
+
+    --border-default: #22302d;
+    --border-strong: #314440;
+
+    --text-primary: #edf2f1;
+    --text-secondary: #a4b4b0;
+    --text-muted: #768884;
+
+    --accent: #14b8a6;
+    --accent-hover: #2dd4bf;
+    --accent-soft: #0f2926;
+    --accent-border: #1d4e49;
+    --accent-text: #5eead4;
+
+    --success: #34d399;
+    --success-soft: #052e23;
+    --success-border: #065f46;
+    --warning: #fbbf24;
+    --warning-soft: #2e1f05;
+    --warning-border: #78350f;
+    --danger: #fb7185;
+    --danger-soft: #2f0d16;
+    --danger-border: #881337;
+
+    --background: var(--bg-canvas);
+    --foreground: var(--text-primary);
   }
 }
 
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-line: var(--border-default);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  border-color: var(--border-default);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
   touch-action: manipulation;
+  text-rendering: optimizeLegibility;
+}
+
+/* Consistent accessible focus ring across interactive elements */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Ensure mobile form inputs don't auto-zoom */
@@ -34,6 +112,24 @@ body {
   input, select, textarea {
     font-size: 16px !important;
   }
+}
+
+/* Tabular numbers for stats, marks, timers, and quotas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
 }
 
 /* Safe area padding utilities for notched/cutout Android displays */
@@ -75,4 +171,12 @@ body {
 
 .rotate-y-180 {
   transform: rotateY(180deg);
+}
+
+/* Print stylesheet hygiene */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }

@@ -401,8 +401,8 @@ export function AuthModal({
     mode === 'forgot_success';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md p-5 sm:p-8 bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl space-y-5 sm:space-y-6 text-slate-800 dark:text-slate-100 max-h-[92vh] overflow-y-auto pb-safe">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50">
+      <div className="relative w-full max-w-md p-5 sm:p-7 bg-[var(--bg-surface)] border-t sm:border border-[var(--border-default)] rounded-t-2xl sm:rounded-2xl shadow-xl space-y-5 text-[var(--text-primary)] max-h-[92vh] overflow-y-auto pb-safe">
         {/* Mobile Drag Indicator */}
         <div className="sm:hidden w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto" />
 
@@ -416,11 +416,11 @@ export function AuthModal({
 
         {/* Brand Header */}
         <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 rounded-2xl text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <div className="p-2.5 bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-xl text-[var(--accent-text)] shrink-0">
             {isForgotFlow ? (
-              <KeyRound className="w-6 h-6 sm:w-7 sm:h-7" />
+              <KeyRound className="w-5 h-5" />
             ) : (
-              <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7" />
+              <GraduationCap className="w-5 h-5" />
             )}
           </div>
           <div>
@@ -623,7 +623,7 @@ export function AuthModal({
                 setFieldErrors({});
                 setSuccessMsg(null);
               }}
-              className="w-full py-3 px-4 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl shadow-md transition hover:scale-[1.01]"
+              className="w-full py-2.5 px-4 text-sm font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors"
             >
               Sign In with New Password
             </button>
@@ -850,7 +850,7 @@ export function AuthModal({
             <button
               type="submit"
               disabled={isLoading || isGoogleLoading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-[0.98] rounded-xl shadow-md shadow-indigo-500/20 transition disabled:opacity-60 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

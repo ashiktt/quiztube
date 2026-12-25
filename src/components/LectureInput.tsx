@@ -3,20 +3,15 @@
 import React, { useState } from 'react';
 import {
   FileText,
-  Sparkles,
   SlidersHorizontal,
-  Play,
-  HelpCircle,
   AlertCircle,
-  Layers,
-  CheckCircle2,
-  BrainCircuit,
   ArrowRight,
-  Flame,
-  Crown,
   Clock,
+  Link2,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import { YoutubeIcon } from '@/components/Icons';
 import { DifficultyLevel, QuestionType, QuizGenerationRequest, UserUsageSummary } from '@/types';
 import { SUBSCRIPTION_ENABLED } from '@/config/subscription';
 import { extractVideoId } from '@/lib/youtube';
@@ -34,7 +29,7 @@ const SAMPLE_LECTURES = [
   {
     title: 'MIT 6.S191: Intro to Deep Learning',
     url: 'https://www.youtube.com/watch?v=7sB052Pz0sU',
-    tag: 'Computer Science',
+    tag: 'CS',
     difficulty: 'medium' as DifficultyLevel,
   },
   {
@@ -73,9 +68,9 @@ export function LectureInput({
 
   const videoId = extractVideoId(url);
 
-  // Daily Quotas
   const quizRemaining = usageSummary?.quizAiRemaining ?? (isPro ? 100 : 2);
-  const isQuotaExhausted = !isPro && quizRemaining <= 0;
+  const quizLimit = usageSummary?.quizAiLimit ?? (isPro ? 100 : 2);
+  const isQuotaExhausted = SUBSCRIPTION_ENABLED && !isPro && quizRemaining <= 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,7 +78,7 @@ export function LectureInput({
 
     if (isQuotaExhausted) {
       setErrorMessage(
-        'You have reached your daily limit of 2 free Quiz AI generations. Quota resets at 12:00 AM IST (Asia/Kolkata). Upgrade to QuizTube Pro for high limits.'
+        'Daily limit of 2 free Quiz Maker generations reached. Quota resets at 12:00 AM IST (Asia/Kolkata).'
       );
       if (onOpenUpgradeModal) onOpenUpgradeModal();
       return;
@@ -91,18 +86,16 @@ export function LectureInput({
 
     if (activeTab === 'url') {
       if (!url.trim()) {
-        setErrorMessage('Please enter a YouTube video URL.');
+        setErrorMessage('Enter a YouTube lecture URL.');
         return;
       }
       if (!videoId) {
-        setErrorMessage('Please enter a valid YouTube video link (e.g. https://www.youtube.com/watch?v=...)');
+        setErrorMessage('Enter a valid YouTube link (e.g. https://www.youtube.com/watch?v=...).');
         return;
       }
-    } else {
-      if (!customTranscript.trim() || customTranscript.trim().length < 50) {
-        setErrorMessage('Please provide a detailed lecture transcript or study notes (at least 50 characters).');
-        return;
-      }
+    } else if (!customTranscript.trim() || customTranscript.trim().length < 50) {
+      setErrorMessage('Provide lecture notes or a transcript of at least 50 characters.');
+      return;
     }
 
     try {
@@ -117,7 +110,7 @@ export function LectureInput({
         preferredModel: preferredModel || undefined,
       });
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to generate quiz. Please check your inputs or API key.');
+      setErrorMessage(err?.message || 'Failed to generate quiz. Check your input and try again.');
     }
   };
 
@@ -128,355 +121,352 @@ export function LectureInput({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
-      {/* Hero Banner */}
-      <div className="text-center space-y-3 pt-4 pb-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 rounded-full shadow-sm">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500 animate-pulse" />
-          <span>AI-Powered Active Recall for Students</span>
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+      {/* Header strip */}
+      <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+            Quiz Maker
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Build an active-recall quiz, cheatsheet, and summary from a lecture link or notes.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Convert YouTube Lectures into{' '}
-          <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
-            Smart Quizzes
-          </span>
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-          Paste any educational video or lecture notes to instantly generate interactive multiple-choice questions, visual cheatsheets, timestamped video links, and summary sheets.
-        </p>
 
-        {/* Daily Quota Indicator Badge (Only when subscriptions are enabled) */}
-        {SUBSCRIPTION_ENABLED && (
-          <div className="flex items-center justify-center gap-2 pt-1 text-xs">
-            {isPro ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-full font-medium">
-                <Crown className="w-3.5 h-3.5 fill-current text-amber-400" />
-                <span>QuizTube Pro &middot; High AI usage limits</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-full">
-                <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                <span>
-                  Free Daily Quota: <strong className="text-indigo-600 dark:text-indigo-400">{quizRemaining}/2</strong> generations remaining today (Asia/Kolkata)
-                </span>
-              </div>
-            )}
+        <div className="flex items-center gap-3">
+          {SUBSCRIPTION_ENABLED && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] tabular-nums">
+              <Clock className="w-3.5 h-3.5" />
+              {isPro ? 'Pro quota active' : `${quizRemaining}/${quizLimit} left today`}
+            </span>
+          )}
+
+          {/* Source segmented control */}
+          <div
+            role="tablist"
+            aria-label="Lecture input source"
+            className="inline-flex p-0.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'url'}
+              onClick={() => setActiveTab('url')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                activeTab === 'url'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>YouTube URL</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'text'}
+              onClick={() => setActiveTab('text')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                activeTab === 'text'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Notes / Transcript</span>
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Main Input Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-xl shadow-slate-200/50 dark:shadow-none space-y-5 sm:space-y-6 transition-all">
-        {/* Mode Selector Tabs */}
-        <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl max-w-md mx-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('url')}
-            className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
-              activeTab === 'url'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <YoutubeIcon className="w-4 h-4 text-red-500 shrink-0" />
-            <span>YouTube URL</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('text')}
-            className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
-              activeTab === 'text'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <FileText className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Custom Notes</span>
-          </button>
-        </div>
-
-        {/* Quota Exhausted Banner (Only when subscriptions are enabled) */}
-        {SUBSCRIPTION_ENABLED && isQuotaExhausted && (
-          <div className="p-4 bg-gradient-to-r from-amber-500/10 via-purple-500/10 to-indigo-500/10 border border-amber-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                <Crown className="w-5 h-5 fill-current" />
-              </div>
-              <div className="text-left">
-                <h4 className="text-xs sm:text-sm font-bold text-white">Daily Free Quiz AI Limit Reached</h4>
-                <p className="text-[11px] sm:text-xs text-slate-300">
-                  You have used 2/2 free generations for today (IST timezone). Upgrade to Pro for High AI limits.
-                </p>
-              </div>
+      {/* Form body */}
+      <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
+        {isQuotaExhausted && (
+          <div className="p-3.5 bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-[var(--warning)]">Daily free quota reached</p>
+              <p className="text-[var(--text-secondary)]">
+                You have used 2/2 Quiz Maker generations today (resets 12:00 AM IST).
+              </p>
             </div>
             {onOpenUpgradeModal && (
               <button
                 type="button"
                 onClick={onOpenUpgradeModal}
-                className="w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-md transition transform hover:scale-[1.02] shrink-0"
+                className="px-3 py-1.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-lg shrink-0 transition-colors"
               >
-                Upgrade &middot; &#8377;149/mo
+                Upgrade · ₹149/30d
               </button>
             )}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
-          {/* URL Tab Content */}
-          {activeTab === 'url' && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  YouTube Lecture URL
-                </label>
-                <div className="relative flex items-center">
-                  <div className="absolute left-4 text-slate-400 pointer-events-none">
-                    <YoutubeIcon className="w-5 h-5 text-red-500" />
-                  </div>
-                  <input
-                    type="url"
-                    value={url}
-                    onChange={e => {
-                      setUrl(e.target.value);
-                      setErrorMessage(null);
-                    }}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    disabled={isLoading}
-                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-                  />
-                </div>
-              </div>
-
-              {/* Video Thumbnail Preview */}
-              {videoId && (
-                <div className="flex items-center gap-3 sm:gap-4 p-3 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 rounded-2xl animate-in fade-in">
-                  <img
-                    src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
-                    alt="Lecture thumbnail"
-                    className="w-20 sm:w-24 h-14 sm:h-16 object-cover rounded-xl shadow-sm shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-                      Target Lecture Detected
-                    </span>
-                    <p className="text-xs text-slate-500 font-mono truncate">
-                      Video ID: {videoId}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Custom Text Tab Content */}
-          {activeTab === 'text' && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Lecture Title / Topic
-                </label>
+        {activeTab === 'url' ? (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lecture-url-input"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                YouTube lecture URL
+              </label>
+              <div className="relative">
+                <Link2 className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="text"
-                  value={customTitle}
-                  onChange={e => setCustomTitle(e.target.value)}
-                  placeholder="e.g., Organic Chemistry: Carbonyl Chemistry Reactions"
-                  disabled={isLoading}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Lecture Transcript / Study Notes
-                </label>
-                <textarea
-                  rows={6}
-                  value={customTranscript}
+                  id="lecture-url-input"
+                  type="url"
+                  value={url}
                   onChange={e => {
-                    setCustomTranscript(e.target.value);
+                    setUrl(e.target.value);
                     setErrorMessage(null);
                   }}
-                  placeholder="Paste lecture transcript, reading material, or lecture slides text here..."
+                  placeholder="https://www.youtube.com/watch?v=..."
                   disabled={isLoading}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent disabled:opacity-60"
                 />
               </div>
             </div>
-          )}
 
-          {/* Quick Config Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            {/* Number of Questions */}
-            <div className="space-y-1.5 col-span-1">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Questions
-              </label>
-              <select
-                value={numQuestions}
-                onChange={e => setNumQuestions(Number(e.target.value))}
-                disabled={isLoading}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value={5}>5 Questions</option>
-                <option value={10}>10 Questions</option>
-                <option value={15}>15 Questions</option>
-                <option value={20}>20 Questions</option>
-              </select>
-            </div>
-
-            {/* Difficulty */}
-            <div className="space-y-1.5 col-span-1">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Difficulty
-              </label>
-              <select
-                value={difficulty}
-                onChange={e => setDifficulty(e.target.value as DifficultyLevel)}
-                disabled={isLoading}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="easy">Easy (Foundations)</option>
-                <option value="medium">Medium (Standard)</option>
-                <option value="hard">Hard (Advanced)</option>
-                <option value="adaptive">Adaptive</option>
-              </select>
-            </div>
-
-            {/* Question Style */}
-            <div className="space-y-1.5 col-span-2 sm:col-span-1">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Format
-              </label>
-              <select
-                value={questionType}
-                onChange={e => setQuestionType(e.target.value as QuestionType)}
-                disabled={isLoading}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="mcq">MCQ (Multiple Choice)</option>
-                <option value="flashcards">Flashcards</option>
-                <option value="mixed">Mixed Assessment</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Advanced Accordion Toggle */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{showAdvanced ? 'Hide Advanced Options' : 'Show Advanced Settings (Topic Focus, Model)'}</span>
-            </button>
-
-            {showAdvanced && (
-              <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 rounded-2xl space-y-3 animate-in fade-in">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    Topic Focus / Specific Concept
-                  </label>
-                  <input
-                    type="text"
-                    value={topicFocus}
-                    onChange={e => setTopicFocus(e.target.value)}
-                    placeholder="e.g., Focus specifically on gradient descent and backpropagation"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    Gemini AI Model
-                  </label>
-                  <select
-                    value={preferredModel}
-                    onChange={e => setPreferredModel(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="">Auto-Select & Fallback (Gemini 3.8 Flash / 3.7 Flash) [Recommended]</option>
-                    <option value="gemini-3.8-flash">Gemini 3.8 Flash (Latest & Fast)</option>
-                    <option value="gemini-3.7-flash">Gemini 3.7 Flash (Hybrid Reasoning & Fast)</option>
-                    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (High Throughput)</option>
-                    <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview (Deep Conceptual Analysis)</option>
-                  </select>
+            {videoId && (
+              <div className="flex items-center gap-3 p-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg">
+                <img
+                  src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
+                  alt="Detected YouTube lecture thumbnail"
+                  className="w-20 h-12 object-cover rounded-md shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[var(--accent-text)]">Lecture detected</p>
+                  <p className="text-xs text-[var(--text-muted)] font-mono truncate">ID: {videoId}</p>
                 </div>
               </div>
             )}
           </div>
-
-          {/* Error Message */}
-          {errorMessage && (
-            <div className="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl flex items-start gap-3 text-xs sm:text-sm text-red-700 dark:text-red-300 animate-in fade-in">
-              <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-500 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-semibold">Unable to generate quiz</p>
-                <p className="text-xs opacity-90">{errorMessage}</p>
-              </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lecture-title-input"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                Title or topic <span className="text-[var(--text-muted)] font-normal">(optional)</span>
+              </label>
+              <input
+                id="lecture-title-input"
+                type="text"
+                value={customTitle}
+                onChange={e => setCustomTitle(e.target.value)}
+                placeholder="e.g. Organic Chemistry: Carbonyl Reactions"
+                disabled={isLoading}
+                className="w-full px-3.5 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent disabled:opacity-60"
+              />
             </div>
-          )}
 
-          {/* Generate Button */}
-          <div className="pt-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lecture-notes-input"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                Lecture transcript or study notes
+              </label>
+              <textarea
+                id="lecture-notes-input"
+                rows={5}
+                value={customTranscript}
+                onChange={e => {
+                  setCustomTranscript(e.target.value);
+                  setErrorMessage(null);
+                }}
+                placeholder="Paste transcript text, slide outlines, or textbook excerpts (min 50 characters)..."
+                disabled={isLoading}
+                className="w-full px-3.5 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent resize-y disabled:opacity-60"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Configuration controls */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="quiz-count"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
+            >
+              Questions
+            </label>
+            <select
+              id="quiz-count"
+              value={numQuestions}
+              onChange={e => setNumQuestions(Number(e.target.value))}
+              disabled={isLoading}
+              className="w-full px-3 py-2 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] tabular-nums"
+            >
+              <option value={5}>5 questions</option>
+              <option value={10}>10 questions</option>
+              <option value={15}>15 questions</option>
+              <option value={20}>20 questions</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="quiz-difficulty"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
+            >
+              Difficulty
+            </label>
+            <select
+              id="quiz-difficulty"
+              value={difficulty}
+              onChange={e => setDifficulty(e.target.value as DifficultyLevel)}
+              disabled={isLoading}
+              className="w-full px-3 py-2 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            >
+              <option value="easy">Easy (Foundations)</option>
+              <option value="medium">Medium (Standard)</option>
+              <option value="hard">Hard (Advanced)</option>
+              <option value="adaptive">Adaptive</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5 col-span-2 sm:col-span-1">
+            <label
+              htmlFor="quiz-format"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
+            >
+              Format
+            </label>
+            <select
+              id="quiz-format"
+              value={questionType}
+              onChange={e => setQuestionType(e.target.value as QuestionType)}
+              disabled={isLoading}
+              className="w-full px-3 py-2 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            >
+              <option value="mcq">Multiple choice</option>
+              <option value="flashcards">Flashcards</option>
+              <option value="mixed">Mixed assessment</option>
+            </select>
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-3.5 sm:py-4 px-6 rounded-2xl font-bold text-sm sm:text-base text-white shadow-lg flex items-center justify-center gap-2.5 sm:gap-3 transition-all min-h-[48px] active:scale-[0.98] ${
-                isLoading
-                  ? 'bg-indigo-400 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-500 hover:via-indigo-600 hover:to-purple-500 hover:shadow-indigo-500/25'
-              }`}
+              className="w-full py-2 px-4 rounded-lg text-xs sm:text-sm font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-60 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 min-h-[38px]"
             >
               {isLoading ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Analyzing Lecture & Generating Quiz...</span>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Generating…</span>
                 </>
               ) : (
                 <>
-                  <BrainCircuit className="w-5 h-5" />
-                  <span>Generate Interactive Study Set</span>
+                  <span>Generate</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </div>
-        </form>
-
-        {/* Sample Lectures Section */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
-              <span>Popular educational lectures:</span>
-            </span>
-            <button
-              onClick={onLoadSample}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-            >
-              Load Instant Demo
-            </button>
-          </div>
-
-          <div className="flex sm:grid sm:grid-cols-3 gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-            {SAMPLE_LECTURES.map((sample, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleSelectSample(sample.url)}
-                className="p-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40 border border-slate-200/80 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-800 rounded-xl text-left transition group min-w-[240px] sm:min-w-0 shrink-0 sm:shrink"
-              >
-                <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded group-hover:bg-indigo-200 dark:group-hover:bg-indigo-900 group-hover:text-indigo-800 dark:group-hover:text-indigo-200 mb-1">
-                  {sample.tag}
-                </span>
-                <p className="text-xs font-medium text-slate-800 dark:text-slate-200 line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-                  {sample.title}
-                </p>
-              </button>
-            ))}
-          </div>
         </div>
+
+        {/* Advanced options toggle */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            aria-expanded={showAdvanced}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Advanced options</span>
+            {showAdvanced ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          {showAdvanced && (
+            <div className="p-4 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="topic-focus"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Topic focus
+                </label>
+                <input
+                  id="topic-focus"
+                  type="text"
+                  value={topicFocus}
+                  onChange={e => setTopicFocus(e.target.value)}
+                  placeholder="e.g. Gradient descent and backpropagation"
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="model-select"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Gemini model
+                </label>
+                <select
+                  id="model-select"
+                  value={preferredModel}
+                  onChange={e => setPreferredModel(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                >
+                  <option value="">Auto-select with fallback (Recommended)</option>
+                  <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                  <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+                  <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Error feedback */}
+        {errorMessage && (
+          <div
+            role="alert"
+            className="p-3.5 bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-lg flex items-start gap-2.5 text-xs text-[var(--danger)]"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Unable to generate study set</p>
+              <p className="mt-0.5 opacity-90">{errorMessage}</p>
+            </div>
+          </div>
+        )}
+      </form>
+
+      {/* Sample lectures footer bar */}
+      <div className="px-5 sm:px-6 py-3.5 bg-[var(--bg-subtle)] border-t border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span className="text-[11px] font-medium text-[var(--text-muted)] shrink-0">Try:</span>
+          {SAMPLE_LECTURES.map((sample, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => handleSelectSample(sample.url)}
+              className="px-2.5 py-1 bg-[var(--bg-surface)] hover:border-[var(--accent-border)] border border-[var(--border-default)] rounded-md text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors whitespace-nowrap shrink-0"
+            >
+              {sample.tag}: {sample.title.split(':')[1]?.trim() || sample.title}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={onLoadSample}
+          className="text-xs font-medium text-[var(--accent-text)] hover:underline shrink-0 text-left sm:text-right"
+        >
+          Load full demo set
+        </button>
       </div>
     </div>
   );

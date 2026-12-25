@@ -56,8 +56,8 @@ export function ApiKeyModal({ isOpen, onClose, onKeySaved, hasServerKey = false 
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-2xl text-white shadow-md shrink-0">
-            <Key className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="p-2.5 bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-xl text-[var(--accent-text)] shrink-0">
+            <Key className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-bold">Gemini API Key</h2>

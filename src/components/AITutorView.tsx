@@ -2,34 +2,23 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Sparkles,
   Send,
   Mic,
   MicOff,
   Image as ImageIcon,
   X,
-  Copy,
-  Check,
-  Volume2,
-  VolumeX,
   RotateCcw,
-  BookOpen,
-  Award,
-  Layers,
-  ArrowRight,
-  Lightbulb,
-  FileQuestion,
+  ArrowLeft,
   HelpCircle,
-  Brain,
-  GraduationCap,
   Play,
-  Share2,
-  Bookmark,
-  CheckCircle2,
-  Info,
-  Crown,
+  FileQuestion,
   Maximize2,
   Minimize2,
+  Compass,
+  Zap,
+  Loader2,
+  MessageSquareText,
+  Crown,
 } from 'lucide-react';
 import {
   TutorContext,
@@ -65,13 +54,12 @@ const EXPLANATION_MODES: {
   id: TutorExplanationMode;
   label: string;
   description: string;
-  icon: string;
 }[] = [
-  { id: 'simple', label: 'Simple', description: 'Intuitive ELI5 explanation with analogies', icon: '💡' },
-  { id: 'detailed', label: 'Detailed', description: 'Comprehensive theoretical depth', icon: '📚' },
-  { id: 'step_by_step', label: 'Step-by-Step', description: 'Logical numbered derivation', icon: '📝' },
-  { id: 'example', label: 'Example', description: 'Practical code & real-world scenarios', icon: '🔍' },
-  { id: 'exam', label: 'Exam Mode', description: 'Mark-maximizing points & examiner tips', icon: '🎯' },
+  { id: 'simple', label: 'Simple', description: 'Intuitive explanation with analogies' },
+  { id: 'detailed', label: 'Detailed', description: 'Comprehensive theoretical depth' },
+  { id: 'step_by_step', label: 'Step-by-step', description: 'Logical numbered derivation' },
+  { id: 'example', label: 'Worked example', description: 'Code and practical scenarios' },
+  { id: 'exam', label: 'Exam focus', description: 'Mark-maximizing points and structure' },
 ];
 
 export function AITutorView({
@@ -82,7 +70,6 @@ export function AITutorView({
   onBackToStudy,
   userId,
   userEmail,
-  hasServerKey,
   onOpenApiKeyModal,
   activeConversation,
   onConversationUpdated,
@@ -101,78 +88,53 @@ export function AITutorView({
   const [isRecording, setIsRecording] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Toggle fullscreen mode
-  const toggleFullscreen = () => {
-    setIsFullscreen(prev => !prev);
-  };
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const speechRecognitionRef = useRef<any>(null);
 
-  // Keyboard shortcut: Escape to exit fullscreen
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isFullscreen) {
-        setIsFullscreen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen]);
-
-  // Lock body scroll when fullscreen is active
-  useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isFullscreen]);
-
-  // Attached image state for multimodal queries
   const [attachedImage, setAttachedImage] = useState<{
     base64: string;
     mimeType: string;
     previewUrl: string;
   } | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const speechRecognitionRef = useRef<any>(null);
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFullscreen) setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
 
-  // Initialize or load conversation
+  useEffect(() => {
+    document.body.style.overflow = isFullscreen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
   useEffect(() => {
     if (activeConversation) {
       setConversationId(activeConversation.id);
       setMessages(activeConversation.messages);
       setExplanationMode(activeConversation.explanationMode || 'step_by_step');
       setLearningMode(activeConversation.learningMode || 'socratic');
-      if (activeConversation.context) {
-        setContext(activeConversation.context);
-      }
+      if (activeConversation.context) setContext(activeConversation.context);
     } else {
-      const newId = 'tutor_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-      setConversationId(newId);
-      if (initialContext) {
-        setContext(initialContext);
-      }
+      setConversationId('tutor_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+      if (initialContext) setContext(initialContext);
     }
   }, [activeConversation, initialContext]);
 
-  // Sync initialContext changes
   useEffect(() => {
-    if (initialContext) {
-      setContext(initialContext);
-    }
+    if (initialContext) setContext(initialContext);
   }, [initialContext]);
 
-  // Scroll to bottom on messages update
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  // Auto-resize textarea
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -180,7 +142,6 @@ export function AITutorView({
     }
   }, [inputText]);
 
-  // Speech Recognition (Web Speech API)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const SpeechRecognition =
@@ -190,25 +151,16 @@ export function AITutorView({
         recognition.continuous = false;
         recognition.interimResults = false;
         recognition.lang = 'en-US';
-
         recognition.onresult = (event: any) => {
           const transcript = event.results[0][0].transcript;
           setInputText(prev => (prev ? `${prev} ${transcript}` : transcript));
           setIsRecording(false);
         };
-
-        recognition.onerror = () => {
-          setIsRecording(false);
-        };
-
-        recognition.onend = () => {
-          setIsRecording(false);
-        };
-
+        recognition.onerror = () => setIsRecording(false);
+        recognition.onend = () => setIsRecording(false);
         speechRecognitionRef.current = recognition;
       }
     }
-
     return () => {
       if (speechRecognitionRef.current) {
         try {
@@ -225,10 +177,9 @@ export function AITutorView({
 
   const toggleRecording = () => {
     if (!speechRecognitionRef.current) {
-      alert('Speech recognition is not supported in this browser. Please type your message.');
+      alert('Speech recognition is not supported in this browser.');
       return;
     }
-
     if (isRecording) {
       speechRecognitionRef.current.stop();
       setIsRecording(false);
@@ -236,8 +187,7 @@ export function AITutorView({
       try {
         speechRecognitionRef.current.start();
         setIsRecording(true);
-      } catch (err) {
-        console.error('Speech recognition error:', err);
+      } catch {
         setIsRecording(false);
       }
     }
@@ -246,19 +196,16 @@ export function AITutorView({
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (!file.type.startsWith('image/')) {
       alert('Please upload an image file (PNG, JPEG, WebP).');
       return;
     }
-
     const reader = new FileReader();
     reader.onload = event => {
       const result = event.target?.result as string;
       if (result) {
-        const base64Data = result.split(',')[1];
         setAttachedImage({
-          base64: base64Data,
+          base64: result.split(',')[1],
           mimeType: file.type,
           previewUrl: result,
         });
@@ -267,43 +214,23 @@ export function AITutorView({
     reader.readAsDataURL(file);
   };
 
-  const handleSendMessage = async (textToSend?: string) => {
-    const query = (textToSend || inputText).trim();
-    if (!query && !attachedImage) return;
-
-    if (SUBSCRIPTION_ENABLED && !isPro && onOpenUpgradeModal) {
-      onOpenUpgradeModal();
-      return;
-    }
-
+  const executeTutorRequest = async (
+    conversationMessages: TutorMessage[],
+    image?: { base64: string; mimeType: string; previewUrl: string } | null
+  ) => {
     const storedKey = getStoredApiKey();
-
-    const userMessage: TutorMessage = {
-      id: 'msg_' + Date.now(),
-      role: 'user',
-      content: query || '(Uploaded image for analysis)',
-      createdAt: new Date().toISOString(),
-      imagePreviewUrl: attachedImage ? attachedImage.previewUrl : undefined,
-    };
-
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-    setInputText('');
-    const currentImage = attachedImage;
-    setAttachedImage(null);
     setIsLoading(true);
-
     try {
       const payload: TutorChatRequest = {
-        messages: newMessages.map(m => ({
+        messages: conversationMessages.map(m => ({
           role: m.role as 'user' | 'assistant',
           content: m.content,
         })),
         explanationMode,
         learningMode,
         context: context || undefined,
-        imageFileBase64: currentImage ? currentImage.base64 : undefined,
-        imageMimeType: currentImage ? currentImage.mimeType : undefined,
+        imageFileBase64: image ? image.base64 : undefined,
+        imageMimeType: image ? image.mimeType : undefined,
         apiKey: storedKey || undefined,
         userId,
         userEmail,
@@ -322,9 +249,7 @@ export function AITutorView({
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        if (data?.requiresPro && onOpenUpgradeModal) {
-          onOpenUpgradeModal();
-        }
+        if (data?.requiresPro && onOpenUpgradeModal) onOpenUpgradeModal();
         if (data?.error?.includes('Gemini API key is required') && onOpenApiKeyModal) {
           onOpenApiKeyModal();
         }
@@ -340,18 +265,16 @@ export function AITutorView({
         explanationMode,
       };
 
-      const finalMessages = [...newMessages, assistantMessage];
+      const finalMessages = [...conversationMessages, assistantMessage];
       setMessages(finalMessages);
 
-      // Persist conversation
       const currentConvId = conversationId || 'tutor_' + Date.now();
       const firstUserMsg = finalMessages.find(m => m.role === 'user')?.content || 'Study Help';
-      const convTitle =
-        context?.lectureTitle
-          ? `Tutor: ${context.lectureTitle.substring(0, 35)}...`
-          : firstUserMsg.length > 40
-          ? `${firstUserMsg.substring(0, 40)}...`
-          : firstUserMsg;
+      const convTitle = context?.lectureTitle
+        ? `Tutor: ${context.lectureTitle.substring(0, 35)}`
+        : firstUserMsg.length > 42
+        ? `${firstUserMsg.substring(0, 42)}…`
+        : firstUserMsg;
 
       const conversationToSave: TutorConversation = {
         id: currentConvId,
@@ -366,28 +289,59 @@ export function AITutorView({
       };
 
       saveTutorConversation(conversationToSave);
-      if (onConversationUpdated) {
-        onConversationUpdated(conversationToSave);
-      }
+      if (onConversationUpdated) onConversationUpdated(conversationToSave);
     } catch (err: any) {
-      console.error('AI Tutor error:', err);
       const errorMessage: TutorMessage = {
         id: 'msg_err_' + Date.now(),
         role: 'assistant',
-        content: `⚠️ **Error:** ${err.message || 'Unable to connect to AI Tutor. Please verify your Gemini API key and network connection.'}`,
+        content: `**Error:** ${err.message || 'Unable to reach AI Tutor. Check your connection and try again.'}`,
         createdAt: new Date().toISOString(),
         explanationMode,
       };
-      setMessages([...newMessages, errorMessage]);
+      setMessages([...conversationMessages, errorMessage]);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleSendMessage = async (textToSend?: string) => {
+    const query = (textToSend || inputText).trim();
+    if ((!query && !attachedImage) || isLoading) return;
+
+    if (SUBSCRIPTION_ENABLED && !isPro && onOpenUpgradeModal) {
+      onOpenUpgradeModal();
+      return;
+    }
+
+    const userMessage: TutorMessage = {
+      id: 'msg_' + Date.now(),
+      role: 'user',
+      content: query || '(Attached image for analysis)',
+      createdAt: new Date().toISOString(),
+      imagePreviewUrl: attachedImage ? attachedImage.previewUrl : undefined,
+    };
+
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    setInputText('');
+    const currentImage = attachedImage;
+    setAttachedImage(null);
+    await executeTutorRequest(newMessages, currentImage);
+  };
+
+  const handleRegenerate = async (assistantMsgId: string) => {
+    if (isLoading) return;
+    const idx = messages.findIndex(m => m.id === assistantMsgId);
+    if (idx <= 0) return;
+    const historyUpToUser = messages.slice(0, idx);
+    setMessages(historyUpToUser);
+    await executeTutorRequest(historyUpToUser);
+  };
+
   const handleCopyText = (content: string, msgId: string) => {
     navigator.clipboard.writeText(content);
     setCopiedMsgId(msgId);
-    setTimeout(() => setCopiedMsgId(null), 2000);
+    setTimeout(() => setCopiedMsgId(null), 1800);
   };
 
   const handleSpeakText = (content: string, msgId: string) => {
@@ -395,27 +349,20 @@ export function AITutorView({
       alert('Text-to-speech is not supported in this browser.');
       return;
     }
-
     if (isSpeakingMsgId === msgId) {
       window.speechSynthesis.cancel();
       setIsSpeakingMsgId(null);
       return;
     }
-
     window.speechSynthesis.cancel();
-    // Clean markdown symbols for cleaner speech
     const cleanText = content
       .replace(/```[\s\S]*?```/g, 'Code snippet omitted.')
       .replace(/[*#_`~>]/g, '')
       .replace(/\[(.*?)\]\(.*?\)/g, '$1');
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
     utterance.onend = () => setIsSpeakingMsgId(null);
     utterance.onerror = () => setIsSpeakingMsgId(null);
-
     setIsSpeakingMsgId(msgId);
     window.speechSynthesis.speak(utterance);
   };
@@ -423,34 +370,28 @@ export function AITutorView({
   const handleActionClick = (action: TutorSuggestedAction) => {
     if (action.action === 'practice') {
       const topic = action.topic || context?.topicTag || 'Core Concept';
-      if (onPracticeTopic) {
-        onPracticeTopic(topic);
-      } else {
-        handleSendMessage(`Give me a practice question on "${topic}" to test my understanding.`);
-      }
+      if (onPracticeTopic) onPracticeTopic(topic);
+      else handleSendMessage(`Give me a practice question on "${topic}".`);
     } else if (action.action === 'flashcards') {
       const topic = action.topic || context?.topicTag || 'Key Terms';
-      if (onCreateFlashcards) {
-        onCreateFlashcards(topic);
-      } else {
-        handleSendMessage(`Generate a set of 5 active-recall flashcard definitions for "${topic}".`);
-      }
+      if (onCreateFlashcards) onCreateFlashcards(topic);
+      else handleSendMessage(`Generate 5 active-recall flashcards for "${topic}".`);
     } else if (action.action === 'simplify') {
       setExplanationMode('simple');
-      handleSendMessage('Can you explain that previous concept in simpler terms using an intuitive real-world analogy?');
+      handleSendMessage('Explain that previous concept in simpler terms using a concrete analogy.');
     } else if (action.action === 'example') {
       setExplanationMode('example');
-      handleSendMessage('Can you provide another clear practical example or real-world application of this concept?');
+      handleSendMessage('Provide a clear worked example or practical application.');
     } else if (action.action === 'socratic') {
       setLearningMode('socratic');
-      handleSendMessage('Guide me through this step-by-step with small scaffolding questions instead of giving the answer away.');
+      handleSendMessage('Guide me step-by-step with short questions instead of giving the answer.');
     } else if (action.action === 'solution') {
       setLearningMode('direct');
-      handleSendMessage('Please provide the complete step-by-step solution now.');
+      handleSendMessage('Provide the complete step-by-step solution.');
     } else if (action.action === 'similar') {
-      handleSendMessage('Give me a similar problem or question to solve so I can practice.');
+      handleSendMessage('Give me a similar practice problem.');
     } else if (action.action === 'diagram') {
-      handleSendMessage('Can you show a visual diagram or flowchart for this concept?');
+      handleSendMessage('Show a diagram or flowchart for this concept.');
     } else {
       handleSendMessage(action.label);
     }
@@ -460,46 +401,41 @@ export function AITutorView({
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    const newId = 'tutor_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-    setConversationId(newId);
+    setConversationId('tutor_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
     setMessages([]);
     setInputText('');
     setAttachedImage(null);
   };
 
-  // Dynamic context-aware suggestion prompts
   const getContextSuggestions = () => {
     if (context?.type === 'mistake' || context?.type === 'quiz_question') {
       return [
-        { label: 'Explain why my answer was wrong', prompt: 'Why is my selected answer incorrect, and why is the correct option right?' },
-        { label: 'Give a simple analogy', prompt: 'Can you explain this concept using a simple real-world analogy?' },
-        { label: 'Give me a similar practice question', prompt: 'Generate a new practice question to test if I understand this concept now.' },
-        { label: 'Common exam pitfalls', prompt: 'What are the common traps students fall into on this type of question?' },
+        { label: 'Why my answer was wrong', prompt: 'Why is my selected answer incorrect, and why is the correct option right?' },
+        { label: 'Simple analogy', prompt: 'Explain this concept using a concrete analogy.' },
+        { label: 'Similar practice question', prompt: 'Generate a new practice question to test my understanding.' },
+        { label: 'Common exam pitfalls', prompt: 'What traps do students commonly fall into on this question?' },
       ];
     }
-
     if (context?.type === 'lecture' || context?.type === 'notes') {
       return [
-        { label: 'Summarize key takeaways', prompt: 'What are the 3 most critical points taught in this lecture segment?' },
-        { label: 'Explain the core formula / logic', prompt: 'Explain the key formula or algorithm introduced in this lecture.' },
-        { label: 'Give a real-world coding example', prompt: 'Provide a real-world practical code implementation of this concept.' },
-        { label: 'Quiz me on this topic', prompt: 'Ask me a challenging conceptual question on this lecture topic.' },
+        { label: 'Summarize key points', prompt: 'What are the 3 most critical concepts in this lecture?' },
+        { label: 'Explain core formula', prompt: 'Break down the key formula or algorithm introduced in this lecture.' },
+        { label: 'Worked code example', prompt: 'Provide a concise code example implementing this concept.' },
+        { label: 'Quiz me', prompt: 'Ask me a challenging conceptual question on this topic.' },
       ];
     }
-
     if (context?.type === 'exam_question') {
       return [
-        { label: 'How to write for full marks', prompt: 'What specific keywords and structural points must I write in the exam for full marks?' },
-        { label: 'Explain the architecture diagram', prompt: 'Walk me through the system architecture / flowchart step-by-step.' },
-        { label: 'Compare with alternative approaches', prompt: 'Compare this solution with alternative techniques and state trade-offs.' },
+        { label: 'Structure for full marks', prompt: 'What keywords and structure earn full marks for this question?' },
+        { label: 'Walk through the diagram', prompt: 'Explain the architecture diagram step-by-step.' },
+        { label: 'Compare alternatives', prompt: 'Compare this approach with alternatives and explain trade-offs.' },
       ];
     }
-
     return [
-      { label: 'Explain recursion simply', prompt: 'Explain recursion in simple terms with a visual analogy.' },
-      { label: 'How does Dijkstra algorithm work?', prompt: 'Walk me through Dijkstra algorithm step-by-step with a weighted graph example.' },
-      { label: 'Vanishing gradient problem', prompt: 'Why does the vanishing gradient problem happen in deep neural networks and how is it solved?' },
-      { label: 'Process vs Thread', prompt: 'Compare a process and a thread in operating systems with memory layouts.' },
+      { label: 'Explain recursion clearly', prompt: 'Explain recursion step-by-step with a trace of a small example.' },
+      { label: "Walk through Dijkstra's algorithm", prompt: "Trace Dijkstra's shortest-path algorithm on a small weighted graph." },
+      { label: 'Vanishing gradients in RNNs', prompt: 'Why does the vanishing gradient problem happen and how is it mitigated?' },
+      { label: 'Process vs thread', prompt: 'Compare a process and a thread with memory layout differences.' },
     ];
   };
 
@@ -507,160 +443,134 @@ export function AITutorView({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[100] h-screen w-screen bg-white dark:bg-slate-950 flex flex-col overflow-hidden transition-all duration-300'
-          : 'flex flex-col h-[calc(100vh-130px)] sm:h-[calc(100vh-145px)] max-w-5xl mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden transition-all duration-300'
+          ? 'fixed inset-0 z-[100] h-screen w-screen bg-[var(--bg-canvas)] flex flex-col overflow-hidden'
+          : 'flex flex-col h-[calc(100vh-132px)] sm:h-[calc(100vh-148px)] max-w-5xl mx-auto bg-[var(--bg-surface)] rounded-xl border border-[var(--border-default)] overflow-hidden'
       }
     >
-      {/* 1. Header Toolbar */}
-      <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-surface)] shrink-0">
         <div className={`flex flex-wrap items-center justify-between gap-3 ${isFullscreen ? 'max-w-5xl mx-auto w-full' : ''}`}>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 sm:p-2.5 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-600 rounded-2xl text-white shadow-md shadow-indigo-500/20">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white tracking-tight">
-                  Saberio AI Tutor
-                </h2>
-                {SUBSCRIPTION_ENABLED && isPro && (
-                  <span className="px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 rounded-full shadow-sm">
-                    PRO
-                  </span>
-                )}
-                {isFullscreen && (
-                  <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 rounded-full">
-                    Fullscreen Mode
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                Grounded in your lectures, mistakes, and university model solutions
-              </p>
-            </div>
-          </div>
-
-          {/* Top Controls: Learning Mode Switch, New Chat & Fullscreen Toggle */}
-          <div className="flex items-center gap-2">
-            {/* Socratic vs Direct Toggle */}
-            <div className="flex items-center p-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setLearningMode('socratic')}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  learningMode === 'socratic'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                }`}
-                title="Guides you step-by-step with hints & questions"
-              >
-                🧭 Guide Me
-              </button>
-              <button
-                type="button"
-                onClick={() => setLearningMode('direct')}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  learningMode === 'direct'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                }`}
-                title="Gives full immediate answers & derivations"
-              >
-                ⚡ Direct Solution
-              </button>
-            </div>
-
-            {/* New Chat Button */}
-            <button
-              type="button"
-              onClick={handleNewChat}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition border border-slate-200 dark:border-slate-700"
-              title="Start a fresh tutoring session"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">New Chat</span>
-            </button>
-
-            {/* Fullscreen Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition border ${
-                isFullscreen
-                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-500 shadow-sm shadow-indigo-500/20'
-                  : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
-              }`}
-              title={isFullscreen ? 'Exit full screen (Esc)' : 'Expand to full screen'}
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5 text-white" />
-                  <span className="hidden sm:inline">Exit Fullscreen</span>
-                  <span className="text-[10px] opacity-75 font-mono hidden md:inline">(Esc)</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Full Screen</span>
-                </>
-              )}
-            </button>
-
             {onBackToStudy && (
               <button
                 type="button"
                 onClick={onBackToStudy}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-lg transition-colors"
+                title="Back to study workspace"
+                aria-label="Back to study workspace"
               >
-                <span>Back</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-4 h-4" />
               </button>
             )}
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-semibold text-sm sm:text-[15px] text-[var(--text-primary)] tracking-tight">
+                  AI Tutor
+                </h1>
+                {SUBSCRIPTION_ENABLED && isPro && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] rounded-md">
+                    Pro
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
+                Explanations grounded in your lectures, mistakes, and exam papers
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Learning mode toggle */}
+            <div className="inline-flex p-0.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg text-xs">
+              <button
+                type="button"
+                onClick={() => setLearningMode('socratic')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  learningMode === 'socratic'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                title="Guides you with hints and questions"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Socratic</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLearningMode('direct')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  learningMode === 'direct'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                title="Gives full immediate derivations"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>Direct</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] rounded-lg transition-colors border border-[var(--border-default)]"
+              title="New chat"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">New</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(prev => !prev)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] rounded-lg transition-colors border border-[var(--border-default)]"
+              title={isFullscreen ? 'Exit full screen (Esc)' : 'Expand to full screen'}
+              aria-label={isFullscreen ? 'Exit full screen' : 'Expand to full screen'}
+            >
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Pro Locked Banner (if subscriptions enabled and not Pro) */}
+      {/* Pro notice when billing enabled */}
       {SUBSCRIPTION_ENABLED && !isPro && (
-        <div className="px-4 py-3 bg-gradient-to-r from-amber-500/10 via-purple-500/10 to-indigo-500/10 border-b border-amber-500/30 flex items-center justify-between gap-3 text-xs shrink-0 animate-fade-in">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Crown className="w-4 h-4 text-amber-400 shrink-0 fill-current" />
-            <span className="text-slate-200 truncate">
-              <strong className="text-amber-300">QuizTube Pro Feature:</strong> Unlock unlimited 1-on-1 AI Tutoring, mistake diagnosis, & multimodal reasoning.
+        <div className="px-4 py-2.5 bg-[var(--warning-soft)] border-b border-[var(--warning-border)] flex items-center justify-between gap-3 text-xs shrink-0">
+          <div className="flex items-center gap-2 min-w-0 text-[var(--text-primary)]">
+            <Crown className="w-4 h-4 text-[var(--warning)] shrink-0" />
+            <span className="truncate">
+              AI Tutor requires a Saberio AI Pro pass (₹149 / 30 days).
             </span>
           </div>
           {onOpenUpgradeModal && (
             <button
+              type="button"
               onClick={onOpenUpgradeModal}
-              className="px-3 py-1 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-lg shadow-sm transition shrink-0"
+              className="px-2.5 py-1 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-md transition-colors shrink-0"
             >
-              Get Pro &middot; &#8377;149
+              Upgrade
             </button>
           )}
         </div>
       )}
 
-      {/* 2. Active Context Banner (if present) */}
+      {/* Active context bar */}
       {context && (
-        <div className="px-4 py-2 bg-gradient-to-r from-indigo-50 via-purple-50 to-slate-50 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-slate-900 border-b border-indigo-100 dark:border-indigo-900/50 shrink-0">
+        <div className="px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--accent-border)] shrink-0">
           <div className={`flex items-center justify-between gap-3 text-xs ${isFullscreen ? 'max-w-5xl mx-auto w-full' : ''}`}>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="p-1 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 rounded-md shrink-0">
-                {context.type === 'mistake' || context.type === 'quiz_question' ? (
-                  <HelpCircle className="w-3.5 h-3.5 text-red-500" />
-                ) : context.type === 'lecture' || context.type === 'notes' ? (
-                  <Play className="w-3.5 h-3.5 text-indigo-600" />
-                ) : (
-                  <FileQuestion className="w-3.5 h-3.5 text-purple-600" />
-                )}
-              </div>
-              <span className="font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                Active Context:
-              </span>
-              <span className="font-medium text-slate-900 dark:text-white truncate">
-                {context.lectureTitle || context.questionText || 'Study Material'}
+              {context.type === 'mistake' || context.type === 'quiz_question' ? (
+                <HelpCircle className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
+              ) : context.type === 'lecture' || context.type === 'notes' ? (
+                <Play className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
+              ) : (
+                <FileQuestion className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
+              )}
+              <span className="font-medium text-[var(--accent-text)] shrink-0">Context:</span>
+              <span className="text-[var(--text-primary)] truncate">
+                {context.lectureTitle || context.questionText || 'Study material'}
                 {context.timestampFormatted && (
-                  <span className="ml-1 text-indigo-600 dark:text-indigo-400 font-mono">
+                  <span className="ml-1.5 font-mono text-[var(--accent-text)]">
                     [{context.timestampFormatted}]
                   </span>
                 )}
@@ -673,8 +583,7 @@ export function AITutorView({
                 setContext(null);
                 if (onClearContext) onClearContext();
               }}
-              className="text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:hover:text-red-400 shrink-0 flex items-center gap-1"
-              title="Detach context to ask general study questions"
+              className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--danger)] shrink-0 inline-flex items-center gap-1"
             >
               <X className="w-3 h-3" />
               <span>Detach</span>
@@ -683,65 +592,61 @@ export function AITutorView({
         </div>
       )}
 
-      {/* 3. Explanation Mode Pills Selector */}
-      <div className="px-3 sm:px-4 py-2 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      {/* Explanation depth selector */}
+      <div className="px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] shrink-0">
         <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar ${isFullscreen ? 'max-w-5xl mx-auto w-full' : ''}`}>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0">
-            Mode:
+          <span className="text-[11px] font-medium text-[var(--text-muted)] mr-1 shrink-0">
+            Style:
           </span>
-        {EXPLANATION_MODES.map(m => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => setExplanationMode(m.id)}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-xl transition flex items-center gap-1 shrink-0 ${
-              explanationMode === m.id
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm shadow-indigo-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-            title={m.description}
-          >
-            <span>{m.icon}</span>
-            <span>{m.label}</span>
-          </button>
-        ))}
+          {EXPLANATION_MODES.map(m => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setExplanationMode(m.id)}
+              title={m.description}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors shrink-0 border ${
+                explanationMode === m.id
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] border-[var(--accent-border)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* 4. Chat Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className={isFullscreen ? 'max-w-5xl mx-auto w-full space-y-6' : 'space-y-6'}>
+      {/* Chat message list */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--bg-inset)] scrollbar-thin">
+        <div className={isFullscreen ? 'max-w-4xl mx-auto w-full space-y-5' : 'space-y-5'}>
           {messages.length === 0 ? (
-            /* Empty State: Welcome & Starter Suggestions */
-            <div className="py-6 sm:py-10 max-w-xl mx-auto text-center space-y-6 animate-in fade-in">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-3xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-xl shadow-indigo-500/20">
-                <Brain className="w-8 h-8 sm:w-10 sm:h-10" />
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  How can I help you master this topic?
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <div className="py-10 sm:py-14 max-w-2xl mx-auto space-y-6">
+              <div className="space-y-2 text-center">
+                <div className="w-10 h-10 mx-auto rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-text)]">
+                  <MessageSquareText className="w-5 h-5" />
+                </div>
+                <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                  Ask an academic question
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
                   {context
-                    ? `I'm ready to explain difficult concepts, diagnose mistakes, or guide you through derivations for: "${context.lectureTitle || context.topicTag || 'your lecture'}".`
-                    : 'Ask any university STEM question, paste code to debug, upload an exam diagram photo, or ask for simple analogies!'}
+                    ? `Working with "${context.lectureTitle || context.topicTag || 'your study material'}". Ask for a walkthrough, analogy, or follow-up problem.`
+                    : 'Paste equations, code, or upload a diagram photo for structured explanations.'}
                 </p>
               </div>
 
-              {/* Context-aware suggestions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {getContextSuggestions().map((s, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleSendMessage(s.prompt)}
-                    className="p-3 bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-2xl text-xs transition group"
+                    className="p-3.5 bg-[var(--bg-surface)] hover:border-[var(--accent-border)] border border-[var(--border-default)] rounded-lg text-left transition-colors group"
                   >
-                    <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                    <p className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)]">
                       {s.label}
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                       {s.prompt}
                     </p>
                   </button>
@@ -749,55 +654,52 @@ export function AITutorView({
               </div>
             </div>
           ) : (
-            messages.map(msg => (
-              <div
-                key={msg.id}
-                className={`flex gap-3 ${
-                  msg.role === 'user' ? 'max-w-2xl ml-auto justify-end' : 'w-full mr-auto justify-start'
-                }`}
-              >
-                {msg.role === 'assistant' && (
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-1 shadow-md">
-                    <Sparkles className="w-4 h-4" />
+            messages.map((msg, idx) => {
+              const isLastAssistant =
+                msg.role === 'assistant' && idx === messages.length - 1;
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex gap-3 ${
+                    msg.role === 'user' ? 'max-w-2xl ml-auto justify-end' : 'w-full justify-start'
+                  }`}
+                >
+                  <div className={msg.role === 'user' ? 'space-y-2 max-w-[85%]' : 'w-full min-w-0'}>
+                    {msg.imagePreviewUrl && (
+                      <img
+                        src={msg.imagePreviewUrl}
+                        alt="Attached study diagram"
+                        className="max-h-48 rounded-lg border border-[var(--border-default)] ml-auto"
+                      />
+                    )}
+
+                    {msg.role === 'user' ? (
+                      <div className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-xs sm:text-sm leading-relaxed">
+                        {msg.content}
+                      </div>
+                    ) : (
+                      <TutorAnswerCard
+                        message={msg}
+                        onActionClick={handleActionClick}
+                        onFollowUpClick={q => handleSendMessage(q)}
+                        isCopied={copiedMsgId === msg.id}
+                        onCopy={() => handleCopyText(msg.content, msg.id)}
+                        isSpeaking={isSpeakingMsgId === msg.id}
+                        onSpeak={() => handleSpeakText(msg.content, msg.id)}
+                        canRegenerate={isLastAssistant && !isLoading}
+                        onRegenerate={() => handleRegenerate(msg.id)}
+                      />
+                    )}
                   </div>
-                )}
-
-                <div className={msg.role === 'user' ? 'space-y-2 max-w-[85%] sm:max-w-[80%]' : 'w-full flex-1 min-w-0'}>
-                  {/* User Image Attachment in chat */}
-                  {msg.imagePreviewUrl && (
-                    <img
-                      src={msg.imagePreviewUrl}
-                      alt="User attached"
-                      className="max-h-48 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"
-                    />
-                  )}
-
-                  {msg.role === 'user' ? (
-                    <div className="p-4 rounded-3xl text-xs sm:text-sm leading-relaxed bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md font-sans">
-                      {msg.content}
-                    </div>
-                  ) : (
-                    <TutorAnswerCard
-                      message={msg}
-                      onActionClick={handleActionClick}
-                      onFollowUpClick={(q) => handleSendMessage(q)}
-                      isCopied={copiedMsgId === msg.id}
-                      onCopy={() => handleCopyText(msg.content, msg.id)}
-                      isSpeaking={isSpeakingMsgId === msg.id}
-                      onSpeak={() => handleSpeakText(msg.content, msg.id)}
-                    />
-                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
 
           {isLoading && (
-            <div className="flex items-center gap-3 text-xs text-slate-500 animate-pulse">
-              <div className="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-500 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 animate-spin" />
-              </div>
-              <span>Saberio AI Tutor is synthesizing explanation...</span>
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-xs text-[var(--text-secondary)]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-text)]" />
+              <span>Preparing explanation…</span>
             </div>
           )}
 
@@ -805,24 +707,22 @@ export function AITutorView({
         </div>
       </div>
 
-      {/* 5. Bottom Input Form Bar */}
-      <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-        <div className={isFullscreen ? 'max-w-5xl mx-auto w-full space-y-2' : 'space-y-2'}>
-          {/* Attached image preview banner */}
+      {/* Input composer */}
+      <div className="p-3 sm:p-4 border-t border-[var(--border-default)] bg-[var(--bg-surface)] shrink-0">
+        <div className={isFullscreen ? 'max-w-4xl mx-auto w-full space-y-2' : 'space-y-2'}>
           {attachedImage && (
-            <div className="flex items-center gap-2 p-2 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl max-w-fit animate-in fade-in">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-lg text-xs">
               <img
                 src={attachedImage.previewUrl}
-                alt="Preview"
-                className="w-8 h-8 object-cover rounded-lg"
+                alt="Attached preview"
+                className="w-7 h-7 object-cover rounded"
               />
-              <span className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                Image attached for visual reasoning
-              </span>
+              <span className="font-medium text-[var(--text-primary)]">Image attached</span>
               <button
                 type="button"
                 onClick={() => setAttachedImage(null)}
-                className="p-1 text-slate-400 hover:text-red-500"
+                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--danger)]"
+                aria-label="Remove attached image"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -830,7 +730,6 @@ export function AITutorView({
           )}
 
           <div className="flex items-end gap-2">
-            {/* File Upload Trigger */}
             <input
               type="file"
               ref={fileInputRef}
@@ -841,63 +740,57 @@ export function AITutorView({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-2.5 sm:p-3 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl transition shrink-0 border border-slate-200 dark:border-slate-700"
-              title="Upload photo / diagram / code screenshot"
+              className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-lg transition-colors border border-[var(--border-default)] shrink-0"
+              title="Attach image or diagram"
+              aria-label="Attach image"
             >
-              <ImageIcon className="w-5 h-5" />
+              <ImageIcon className="w-4 h-4" />
             </button>
 
-            {/* Voice Mic Trigger */}
             <button
               type="button"
               onClick={toggleRecording}
-              className={`p-2.5 sm:p-3 rounded-2xl transition shrink-0 border ${
+              className={`p-2.5 rounded-lg transition-colors border shrink-0 ${
                 isRecording
-                  ? 'bg-red-500 text-white border-red-600 animate-pulse'
-                  : 'text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[var(--danger)] text-white border-[var(--danger)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border-[var(--border-default)]'
               }`}
-              title={isRecording ? 'Listening... click to stop' : 'Click to speak question'}
+              title={isRecording ? 'Stop dictation' : 'Dictate question'}
+              aria-label={isRecording ? 'Stop dictation' : 'Dictate question'}
             >
-              {isRecording ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+              {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             </button>
 
-            {/* Textarea Input */}
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                rows={1}
-                value={inputText}
-                onChange={e => setInputText(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-                placeholder={
-                  context?.type
-                    ? `Ask about this ${context.type.replace('_', ' ')}...`
-                    : 'Type your study question, paste code, or ask for guidance (Shift+Enter for newline)...'
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={inputText}
+              onChange={e => setInputText(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
                 }
-                className="w-full py-2.5 sm:py-3 px-3.5 sm:px-4 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-40"
-              />
-            </div>
+              }}
+              placeholder={
+                context?.type
+                  ? `Ask about this ${context.type.replace('_', ' ')}…`
+                  : 'Ask a question, paste code, or type $math$ (Shift+Enter for new line)…'
+              }
+              className="flex-1 py-2.5 px-3.5 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-lg text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] resize-none max-h-40"
+            />
 
-            {/* Send Button */}
             <button
               type="button"
               onClick={() => handleSendMessage()}
               disabled={isLoading || (!inputText.trim() && !attachedImage)}
-              className="p-2.5 sm:p-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl shadow-md transition shrink-0 active:scale-95"
-              title="Send to AI Tutor"
+              className="p-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg transition-colors shrink-0"
+              title="Send message"
+              aria-label="Send message"
             >
-              <Send className="w-5 h-5" />
+              <Send className="w-4 h-4" />
             </button>
           </div>
-
-          <p className="text-[10px] text-center text-slate-400">
-            Saberio AI Tutor guides student learning and fosters critical thinking.
-          </p>
         </div>
       </div>
     </div>

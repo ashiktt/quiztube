@@ -2,26 +2,22 @@
 
 import React, { useState } from 'react';
 import {
-  Sparkles,
   FileDown,
   Printer,
   Copy,
   Check,
   Play,
-  Lightbulb,
   Table as TableIcon,
   AlertTriangle,
-  Flame,
   CheckCircle2,
   XCircle,
-  Clock,
-  Layers,
   BookOpen,
-  Image as ImageIcon,
+  MessageSquareText,
+  Sigma,
+  GitBranch,
 } from 'lucide-react';
 import { LectureStudySet, TutorContext } from '@/types';
 import { MermaidRenderer } from './MermaidRenderer';
-import { formatSecondsToTimestamp } from '@/lib/youtube';
 
 interface CheatsheetViewProps {
   studySet: LectureStudySet;
@@ -57,262 +53,178 @@ export function CheatsheetView({
     setTimeout(() => setCopiedAll(false), 2000);
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const handleAskTutorAboutCheatsheet = () => {
     if (!onAskTutor) return;
-    const context: TutorContext = {
+    onAskTutor({
       type: 'lecture',
       lectureTitle: studySet.videoTitle,
       videoId: studySet.videoId,
       videoUrl: studySet.videoUrl,
       notesOrCheatsheetSnippet: studySet.overallSummary || 'Lecture cheatsheet and visual notes',
       topicTag: studySet.difficulty,
-    };
-    onAskTutor(context);
+    });
   };
 
-  // High-res video banner image with fallback
-  const heroImage =
-    cheatsheet?.heroImageUrl ||
-    (studySet.videoId ? `https://img.youtube.com/vi/${studySet.videoId}/maxresdefault.jpg` : studySet.thumbnailUrl);
-
   return (
-    <div className="space-y-8 max-w-5xl mx-auto print:p-0 print:m-0">
-      {/* Top Header & Export Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm print:hidden">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-2xl text-white shadow-md">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Visual Study Cheatsheet
-            </h2>
-            <p className="text-xs text-slate-500">
-              High-yield formulas, flowcharts, comparison tables & visual concepts
-            </p>
-          </div>
+    <div className="space-y-6 print:p-0 print:m-0">
+      {/* Header & actions bar */}
+      <div className="p-4 sm:p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            {cheatsheet?.title || 'Study Cheatsheet'}
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            {cheatsheet?.subtitle || 'Formulas, diagrams, comparison tables, and exam pitfalls'}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onAskTutor && (
             <button
               type="button"
               onClick={handleAskTutorAboutCheatsheet}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 rounded-xl transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] bg-[var(--accent-soft)] hover:bg-[var(--accent-border)]/40 border border-[var(--accent-border)] rounded-lg transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              <span>Ask AI Tutor</span>
+              <MessageSquareText className="w-3.5 h-3.5" />
+              <span>Ask Tutor</span>
             </button>
           )}
 
           <button
             type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition shadow-sm"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg transition-colors"
           >
-            <Printer className="w-4 h-4" />
-            <span>Print 1-Page Cheatsheet</span>
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print</span>
           </button>
 
           {onOpenExport && (
             <button
               type="button"
               onClick={onOpenExport}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-md shadow-indigo-500/20"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors"
             >
-              <FileDown className="w-4 h-4" />
-              <span>Export PDF / Notes</span>
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Export</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Visual Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-white shadow-xl">
-        <div className="absolute inset-0 z-0 opacity-25">
-          <img
-            src={heroImage}
-            alt={studySet.videoTitle}
-            className="w-full h-full object-cover blur-sm scale-105"
-            onError={e => {
-              // fallback to standard thumbnail if maxres fails
-              if (studySet.thumbnailUrl) {
-                (e.target as HTMLImageElement).src = studySet.thumbnailUrl;
-              }
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/80 to-transparent" />
-        </div>
-
-        <div className="relative z-10 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider bg-indigo-500 text-white rounded-lg shadow-sm">
-                Active Recall Cheatsheet
-              </span>
-              <span className="px-2.5 py-1 text-[11px] font-semibold bg-white/20 backdrop-blur-md rounded-lg text-white">
-                {studySet.difficulty.toUpperCase()}
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              {cheatsheet?.title || studySet.videoTitle}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300">
-              {cheatsheet?.subtitle || `Source: ${studySet.channelTitle}`}
-            </p>
-          </div>
-
-          {studySet.thumbnailUrl && (
-            <div className="relative shrink-0 overflow-hidden rounded-2xl border-2 border-white/20 shadow-2xl group w-44 sm:w-56 aspect-video">
-              <img
-                src={studySet.thumbnailUrl}
-                alt="Lecture Preview"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              <button
-                type="button"
-                onClick={() => onSeekVideo(0)}
-                className="absolute inset-0 bg-black/40 hover:bg-black/20 flex items-center justify-center transition"
-                title="Play Video"
-              >
-                <div className="p-2.5 bg-red-600 rounded-full text-white shadow-lg group-hover:scale-110 transition-transform">
-                  <Play className="w-4 h-4 fill-white" />
-                </div>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Core Formulas / Equation Highlights */}
+      {/* Core formulas */}
       {cheatsheet?.coreFormulas && cheatsheet.coreFormulas.length > 0 && (
-        <div className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 rounded-xl">
-                <Flame className="w-4 h-4" />
-              </div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Core Formulas & High-Yield Equations
-              </h3>
-            </div>
-
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] flex items-center gap-1.5">
+              <Sigma className="w-3.5 h-3.5" />
+              <span>Core formulas &amp; equations</span>
+            </h3>
             <button
+              type="button"
               onClick={handleCopyAllFormulas}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
             >
               {copiedAll ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Copied All!</span>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Copied all</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy All Formulas</span>
+                  <span>Copy all</span>
                 </>
               )}
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cheatsheet.coreFormulas.map((item, idx) => (
               <div
                 key={idx}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-2.5 hover:border-indigo-300 dark:hover:border-indigo-700 transition group"
+                className="p-4 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-2.5"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
                     {item.label}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleCopyFormula(item.formula, idx)}
-                    className="p-1 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--accent-text)] rounded-md hover:bg-[var(--bg-subtle)] transition-colors"
                     title="Copy formula"
                   >
                     {copiedFormulaIdx === idx ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-[var(--success)]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
                   </button>
                 </div>
 
-                <div className="p-3 bg-slate-900 dark:bg-slate-950 text-indigo-300 dark:text-indigo-200 font-mono text-sm sm:text-base font-bold rounded-xl border border-slate-800 overflow-x-auto">
+                <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-primary)] font-mono text-xs sm:text-sm rounded-lg overflow-x-auto">
                   {item.formula}
                 </div>
 
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {item.explanation}
                 </p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Visual Flowchart / Diagram */}
-      {cheatsheet?.flowchart && cheatsheet.flowchart.mermaidCode && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-xl">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Visual Architecture & Flow Diagram
-            </h3>
-          </div>
-
+      {/* Flowchart */}
+      {cheatsheet?.flowchart?.mermaidCode && (
+        <section className="space-y-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] flex items-center gap-1.5">
+            <GitBranch className="w-3.5 h-3.5" />
+            <span>Concept flowchart</span>
+          </h3>
           <MermaidRenderer
             title={cheatsheet.flowchart.title}
             code={cheatsheet.flowchart.mermaidCode}
           />
           {cheatsheet.flowchart.description && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 italic px-2">
+            <p className="text-xs text-[var(--text-muted)] px-1">
               {cheatsheet.flowchart.description}
             </p>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Comparison Table / Matrix */}
+      {/* Comparison matrix */}
       {cheatsheet?.comparisonTable && cheatsheet.comparisonTable.headers?.length > 0 && (
-        <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 rounded-xl">
-              <TableIcon className="w-4 h-4" />
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              {cheatsheet.comparisonTable.title || 'Quick Comparison Matrix'}
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-default)] flex items-center gap-2">
+            <TableIcon className="w-4 h-4 text-[var(--text-muted)]" />
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {cheatsheet.comparisonTable.title || 'Comparison matrix'}
             </h3>
           </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
+                <tr className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border-default)]">
                   {cheatsheet.comparisonTable.headers.map((h, hIdx) => (
-                    <th key={hIdx} className="p-3.5 uppercase tracking-wider">
+                    <th key={hIdx} className="px-4 py-2.5 font-semibold">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--border-default)]">
                 {cheatsheet.comparisonTable.rows.map((row, rIdx) => (
-                  <tr
-                    key={rIdx}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition font-medium"
-                  >
+                  <tr key={rIdx} className="hover:bg-[var(--bg-subtle)]/50 transition-colors">
                     {row.map((cell, cIdx) => (
                       <td
                         key={cIdx}
-                        className={`p-3.5 text-slate-700 dark:text-slate-300 ${
-                          cIdx === 0 ? 'font-bold text-indigo-600 dark:text-indigo-400' : ''
+                        className={`px-4 py-3 ${
+                          cIdx === 0
+                            ? 'font-medium text-[var(--text-primary)]'
+                            : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         {cell}
@@ -323,112 +235,92 @@ export function CheatsheetView({
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Cheatsheet Key Concept Sections with Video Jump Cards */}
+      {/* Key concept sections */}
       {cheatsheet?.sections && cheatsheet.sections.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-xl">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Key Sections & Practical Rules
-            </h3>
-          </div>
+        <section className="space-y-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Key sections</span>
+          </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-3">
             {cheatsheet.sections.map((sec, idx) => (
               <div
                 key={idx}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-3 flex flex-col justify-between"
+                className="p-4 sm:p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-3"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {sec.title}
-                    </h4>
-                    {sec.timestampFormatted && (
-                      <button
-                        onClick={() =>
-                          onSeekVideo(sec.timestampSeconds || 0)
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-800 transition"
-                        title="Jump video to this section"
-                      >
-                        <Play className="w-3 h-3 fill-red-500" />
-                        <span>{sec.timestampFormatted}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                    {sec.keyPoints.map((pt, pIdx) => (
-                      <li key={pIdx} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {sec.formulaOrCode && (
-                    <pre className="p-2.5 bg-slate-950 text-indigo-300 text-xs font-mono rounded-xl overflow-x-auto">
-                      {sec.formulaOrCode}
-                    </pre>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-[var(--text-primary)]">{sec.title}</h4>
+                  {sec.timestampFormatted && (
+                    <button
+                      type="button"
+                      onClick={() => onSeekVideo(sec.timestampSeconds || 0)}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-[var(--accent-text)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-2 py-0.5 rounded-md transition-colors shrink-0"
+                    >
+                      <Play className="w-3 h-3" />
+                      <span>{sec.timestampFormatted}</span>
+                    </button>
                   )}
                 </div>
 
+                <ul className="space-y-1.5 text-xs sm:text-[13px] text-[var(--text-secondary)]">
+                  {sec.keyPoints.map((pt, pIdx) => (
+                    <li key={pIdx} className="flex items-start gap-2.5 leading-relaxed">
+                      <span className="w-1 h-1 rounded-full bg-[var(--accent)] mt-2 shrink-0" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {sec.formulaOrCode && (
+                  <pre className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-mono rounded-lg overflow-x-auto">
+                    {sec.formulaOrCode}
+                  </pre>
+                )}
+
                 {sec.mermaidCode && (
-                  <div className="pt-2">
-                    <MermaidRenderer
-                      title={sec.diagramTitle || sec.title}
-                      code={sec.mermaidCode}
-                      className="border-indigo-100 dark:border-indigo-950"
-                    />
-                  </div>
+                  <MermaidRenderer
+                    title={sec.diagramTitle || sec.title}
+                    code={sec.mermaidCode}
+                  />
                 )}
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Common Pitfalls & Mistakes vs Correct Facts */}
+      {/* Common exam pitfalls */}
       {cheatsheet?.pitfalls && cheatsheet.pitfalls.length > 0 && (
-        <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 rounded-xl">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Common Exam Pitfalls & Misconceptions
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-default)] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[var(--warning)]" />
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Common exam pitfalls
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="divide-y divide-[var(--border-default)]">
             {cheatsheet.pitfalls.map((pitfall, idx) => (
-              <div
-                key={idx}
-                className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-2xl space-y-2.5"
-              >
-                <div className="flex items-start gap-2 text-xs text-red-600 dark:text-red-400 font-semibold">
+              <div key={idx} className="p-4 space-y-2 text-xs">
+                <div className="flex items-start gap-2 text-[var(--danger)] font-medium">
                   <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>Misconception: {pitfall.misconception}</span>
+                  <span>{pitfall.misconception}</span>
                 </div>
-
-                <div className="flex items-start gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                <div className="flex items-start gap-2 text-[var(--success)] font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>Correct Fact: {pitfall.correctFact}</span>
+                  <span>{pitfall.correctFact}</span>
                 </div>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 italic pl-6">
-                  Why: {pitfall.whyItMatters}
+                <p className="text-[var(--text-muted)] pl-6 leading-relaxed">
+                  {pitfall.whyItMatters}
                 </p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
