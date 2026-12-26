@@ -478,7 +478,10 @@ async function runAllTests() {
     const fs = await import('fs');
     const globalsCss = fs.readFileSync('src/app/globals.css', 'utf-8');
     assert.ok(globalsCss.includes('.pb-safe'), 'globals.css must contain .pb-safe');
-    assert.ok(globalsCss.includes('overflow-x: hidden'), 'globals.css must contain overflow-x: hidden for smooth mobile scroll');
+    assert.ok(
+      globalsCss.includes('overflow-x: clip') || globalsCss.includes('overflow-x: hidden'),
+      'globals.css must prevent horizontal overflow without locking vertical scroll'
+    );
 
     const layoutTsx = fs.readFileSync('src/app/layout.tsx', 'utf-8');
     assert.ok(layoutTsx.includes('viewportFit: \'cover\''), 'layout.tsx must configure viewportFit cover');
