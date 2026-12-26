@@ -1,15 +1,20 @@
-import { GoogleGenAI, Type, Schema } from '@google/genai';
+/**
+ * Saberio AI - University Question Solver Engine
+ * Refactored with Modular AI Reasoning Architecture:
+ * - Phase 2: Autonomous question classification & specialized reasoning strategy
+ * - Phase 3: Academic prompt engine with mark-scaled depth calibration
+ * - Phase 4: Response quality validation & targeted auto-repair
+ * - Phase 5: Smart Mermaid diagram generation & syntax validation
+ * - Phase 6: Multi-model orchestration, retry with backoff, and caching
+ */
+
+import { Type, Schema } from '@google/genai';
 import { SolvedQuestionItem, UniversitySolvedExam } from '@/types';
+import { buildAcademicSystemInstruction } from './ai/academicPromptEngine';
+import { executeModelWithOrchestration } from './ai/modelOrchestrator';
+import { validateAndRepairSolution } from './ai/responseValidator';
 
-// Fallback cascade for model reliability
-const FALLBACK_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.7-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-pro-preview',
-];
-
-const solvedExamSchema: Schema = {
+export const solvedExamSchema: Schema = {
   type: Type.OBJECT,
   properties: {
     subject: {
@@ -64,7 +69,7 @@ const solvedExamSchema: Schema = {
           },
           diagramMermaid: {
             type: Type.STRING,
-            description: 'Mermaid.js flowchart / sequence diagram code (e.g. flowchart TD ... or sequenceDiagram ...) illustrating the concept. Required for 10/15 mark questions. Omit backticks.',
+            description: 'Clean Mermaid.js flowchart or architecture diagram code (e.g. flowchart TD ... or sequenceDiagram ...). Provide whenever a visual diagram, system architecture, flowchart, or data pipeline clarifies the solution. Omit markdown backticks.',
           },
           examTips: {
             type: Type.STRING,
@@ -110,56 +115,10 @@ export async function solveUniversityQuestionsWithGemini(params: {
     fileName,
   } = params;
 
-  const apiKey = customApiKey || process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('Gemini API key is required. Please add it to your environment variables or enter it in the app.');
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
-
-  const systemInstruction = `You are a Senior University Professor and Chief Examiner specializing in creating 100% accurate, high-scoring model answers for university examinations.
-
-YOUR MISSION:
-Analyze the provided university exam question paper (which may be provided as text, pasted questions, an uploaded photo/scan/image, or a PDF document), transcribe/read every question and its marks (e.g., 2, 5, 10, 15 marks), and generate structured, mark-proportional model solutions that would score 100% full marks from strict university examiners.
-
-MULTIMODAL QUESTION PAPER EXTRACTION:
-- If an image or PDF of a question paper is attached, carefully OCR and transcribe each question, its sub-parts (e.g. Q1(a), Q1(b)), and its assigned marks.
-- If the subject is visible on the question paper header, identify and extract it.
-
-MARK-PROPORTIONAL DEPTH & LENGTH RULES:
-1. 🔹 2 MARKS (Short Answer / Definition):
-   - Length: ~50 to 80 words.
-   - Structure: Clear 1-sentence formal definition, followed by 2-3 precise bullet points or the core mathematical formula. No unnecessary fluff.
-
-2. 🔹 5 MARKS (Medium Concept / Brief Explanation):
-   - Length: ~150 to 250 words.
-   - Structure: Brief Introduction -> 3-4 structured core points / operational steps -> relevant formula or code snippet -> 1 real-world example or use-case.
-
-3. 🔹 10 MARKS (Long Answer / Analytical Essay):
-   - Length: ~400 to 600 words.
-   - Structure:
-     - ### 1. Introduction & Theoretical Foundation
-     - ### 2. Detailed Architecture / Core Working Mechanism (Include Mermaid.js diagram!)
-     - ### 3. Mathematical Formulation / Code Implementation
-     - ### 4. Real-World Practical Example & Industrial Application
-     - ### 5. Advantages, Limitations & Trade-Offs
-
-4. 🔹 15 MARKS (Comprehensive Thesis / Major Design Question):
-   - Length: ~700 to 1000 words.
-   - Structure:
-     - ### 1. Problem Context & Fundamental Principles
-     - ### 2. Comprehensive System Architecture & Dataflow (Include complex Mermaid.js flowchart)
-     - ### 3. Complete Step-by-Step Derivation / Clean Code
-     - ### 4. Comprehensive Comparison / Analytical Matrix Table
-     - ### 5. Edge Cases, Failure Modes & Optimizations
-     - ### 6. Academic Conclusion
-
-MERMAID DIAGRAM RULES:
-- For 5, 10, and 15 mark questions where visual architecture, workflow, data structure, or state machine applies, provide a clean valid Mermaid flowchart (e.g. flowchart TD or flowchart LR) in "diagramMermaid".
-- Do NOT wrap the mermaid code in markdown backticks. Write raw mermaid code (e.g. "flowchart TD\\n  A[Input] --> B[Process]\\n  B --> C[Output]").
-- Keep node labels safe: quote special characters e.g. ["Label (Info)"].
-
-Return your response strictly adhering to the JSON schema.`;
+  const systemInstruction = buildAcademicSystemInstruction({
+    subject,
+    academicLevel,
+  });
 
   // Build multimodal content parts
   const contentParts: any[] = [];
@@ -179,59 +138,82 @@ Return your response strictly adhering to the JSON schema.`;
     textPrompt += `ATTACHED FILE NAME: ${fileName}\n`;
   }
 
+  if (fileBase64 && fileMimeType) {
+    textPrompt += `ATTACHED EXAM DOCUMENT / IMAGE: A university question paper file (${fileName || 'document'}) is attached.\n`;
+    textPrompt += `MANDATORY INSTRUCTION: Inspect the attached file carefully, transcribe EVERY question and sub-question (e.g., Q1(a), Q1(b), Q2(a)...), and solve ALL OF THEM in full detail without omitting any question.\n\n`;
+  }
+
   if (questionsText && questionsText.trim().length > 0) {
-    textPrompt += `EXAM QUESTIONS / INSTRUCTIONS:\n"""\n${questionsText}\n"""\n\n`;
-  } else {
-    textPrompt += `Please transcribe and solve ALL questions present in the attached exam paper document/image.\n\n`;
+    textPrompt += `EXAM QUESTIONS / USER PROMPTS:\n"""\n${questionsText}\n"""\n\n`;
+    textPrompt += `MANDATORY INSTRUCTION: Solve ALL questions listed above. If questions contain multiple sub-parts (e.g., Q1(a), Q1(b)), solve every sub-part completely.\n\n`;
   }
 
-  textPrompt += `Please parse every question, detect or assign reasonable marks if unspecified, and generate comprehensive, mark-scaled model answers.`;
+  textPrompt += `CRITICAL COMPLETENESS RULES:
+1. COMPLETE QUESTION COVERAGE: Include a complete solution object in the "solutions" array for EVERY question and sub-part found in the input (text or attached document/image). Do NOT skip, merge, or abbreviate any question.
+2. FULL UNABBREVIATED ANSWERS: In each solution's "detailedAnswer", provide the FULL, comprehensive academic model answer. Address every single concept, phase, step, formula, diagram, and sub-part asked in the question.
+3. NEVER TRUNCATE: Never cut off mid-sentence, never write "etc." or "so on", and never provide partial outlines. Give university students the complete, full-scoring model solution.`;
 
-  contentParts.push(textPrompt);
+  contentParts.push({ text: textPrompt });
 
-  const modelsToTry = preferredModel
-    ? [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)]
-    : FALLBACK_MODELS;
-
-  let lastError: any = null;
-
-  for (const modelName of modelsToTry) {
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: contentParts,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: solvedExamSchema,
-          temperature: 0.2, // Low temperature for high academic precision
-        },
-      });
-
-      const text = response.text;
-      if (!text) {
-        throw new Error(`Empty response from model ${modelName}`);
-      }
-
-      const parsed = JSON.parse(text);
-
-      const solvedExam: UniversitySolvedExam = {
-        id: `exam-solution-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-        createdAt: new Date().toISOString(),
-        subject: parsed.subject || subject,
-        academicLevel: parsed.academicLevel || academicLevel,
-        totalMarks: Number(parsed.totalMarks) || (parsed.solutions || []).reduce((acc: number, curr: any) => acc + (Number(curr.marksAllocated) || 5), 0),
-        rawQuestionsText: questionsText || (fileName ? `[File: ${fileName}]` : 'Uploaded Question Paper'),
-        overallExamSummary: parsed.overallExamSummary || 'University Exam Model Solutions',
-        solutions: parsed.solutions || [],
-      };
-
-      return solvedExam;
-    } catch (err: any) {
-      console.warn(`Model ${modelName} failed in exam solver:`, err?.message || err);
-      lastError = err;
+  // Execute request through the Model Orchestrator
+  const executionResult = await executeModelWithOrchestration(
+    [{ role: 'user', parts: contentParts }],
+    {
+      apiKey: customApiKey,
+      preferredModel,
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: solvedExamSchema,
+      temperature: 0.2, // Low temperature for high academic precision
+      timeoutMs: 90000, // 90 seconds timeout for full multi-question solutions
+      maxOutputTokens: 16384,
     }
+  );
+
+  const rawJsonText = executionResult.text;
+  let parsed: any;
+  try {
+    parsed = JSON.parse(rawJsonText);
+  } catch (parseErr) {
+    throw new Error('Failed to parse model response into valid exam JSON format.');
   }
 
-  throw lastError || new Error('Failed to solve university questions with all available AI models.');
+  const rawSolutions: any[] = Array.isArray(parsed.solutions) ? parsed.solutions : [];
+
+  // Phase 4: Run Response Quality Validation & Auto-Repair Pipeline on every solution
+  const validatedSolutions: SolvedQuestionItem[] = rawSolutions.map((item: any, idx: number) => {
+    const rawItem: SolvedQuestionItem = {
+      questionNumber: item.questionNumber || `Q${idx + 1}`,
+      questionText: item.questionText || `Question ${idx + 1}`,
+      marksAllocated: Number(item.marksAllocated) || 5,
+      answerSummary: item.answerSummary || '',
+      detailedAnswer: item.detailedAnswer || '',
+      keyPoints: Array.isArray(item.keyPoints) ? item.keyPoints : [],
+      formulasOrCode: item.formulasOrCode || undefined,
+      diagramMermaid: item.diagramMermaid || undefined,
+      examTips: item.examTips || undefined,
+      estimatedWordCount: item.estimatedWordCount || undefined,
+    };
+
+    const validationReport = validateAndRepairSolution(rawItem, subject);
+    return validationReport.repairedItem;
+  });
+
+  const totalCalculatedMarks = validatedSolutions.reduce(
+    (sum, sol) => sum + (Number(sol.marksAllocated) || 5),
+    0
+  );
+
+  const solvedExam: UniversitySolvedExam = {
+    id: `exam-solution-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    subject: parsed.subject || subject,
+    academicLevel: parsed.academicLevel || academicLevel,
+    totalMarks: Number(parsed.totalMarks) || totalCalculatedMarks || 10,
+    rawQuestionsText: questionsText || (fileName ? `[File: ${fileName}]` : 'Uploaded Question Paper'),
+    overallExamSummary: parsed.overallExamSummary || 'University Exam Model Solutions',
+    solutions: validatedSolutions,
+  };
+
+  return solvedExam;
 }

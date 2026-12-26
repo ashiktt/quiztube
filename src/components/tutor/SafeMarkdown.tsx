@@ -52,15 +52,21 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
 export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
   if (!content) return null;
 
+  // Sanitize malformed asterisks and stray artifacts without altering math/code intent
+  const sanitized = content
+    .replace(/\(\*{2,}\)/g, '')
+    .replace(/(^|\n)\*+([^*:\n]+):?\*+/g, '$1**$2:**')
+    .replace(/\*{3,}/g, '**');
+
   // Split preserving fenced code blocks so blank lines inside code don't break them
   const segments: { kind: 'code' | 'math' | 'text'; raw: string; lang?: string }[] = [];
   const blockRegex = /(```[\s\S]*?```|\$\$[\s\S]*?\$\$)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = blockRegex.exec(content)) !== null) {
+  while ((match = blockRegex.exec(sanitized)) !== null) {
     if (match.index > lastIndex) {
-      segments.push({ kind: 'text', raw: content.slice(lastIndex, match.index) });
+      segments.push({ kind: 'text', raw: sanitized.slice(lastIndex, match.index) });
     }
     const token = match[0];
     if (token.startsWith('```')) {
@@ -73,8 +79,8 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
     }
     lastIndex = match.index + token.length;
   }
-  if (lastIndex < content.length) {
-    segments.push({ kind: 'text', raw: content.slice(lastIndex) });
+  if (lastIndex < sanitized.length) {
+    segments.push({ kind: 'text', raw: sanitized.slice(lastIndex) });
   }
 
   return (

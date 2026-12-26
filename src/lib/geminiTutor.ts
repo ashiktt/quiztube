@@ -11,10 +11,12 @@ import { parseModelTutorOutput } from './tutorResponseParser';
 
 // Candidate models in order of stability and speed
 const TUTOR_FALLBACK_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.7-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
-  'gemini-3.1-pro-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.8-flash',
 ];
 
 const wait = (ms: number) => new Promise(res => setTimeout(res, ms));
@@ -241,7 +243,7 @@ REMEMBER: Return ONLY the JSON object. Do NOT add commentary outside the JSON.`;
  * Main function to interact with Gemini for AI Tutor
  */
 export async function generateTutorResponse(request: TutorChatRequest): Promise<TutorMessage> {
-  const apiKey = request.apiKey || process.env.GEMINI_API_KEY;
+  const apiKey = (request.apiKey || process.env.GEMINI_API_KEY)?.trim();
 
   if (!apiKey) {
     throw new Error(

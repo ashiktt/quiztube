@@ -22,6 +22,8 @@ import {
   Loader2,
   GitBranch,
   ListChecks,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import { SolvedQuestionItem, UniversitySolvedExam, UserUsageSummary } from '@/types';
 import { SUBSCRIPTION_ENABLED } from '@/config/subscription';
@@ -103,6 +105,96 @@ export function UniversityQuestionSolver({
   const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
+
+  interface FollowUpChatTurn {
+    id: string;
+    role: 'user' | 'assistant';
+    content: string;
+    suggestedFollowUps?: string[];
+    diagramMermaid?: string;
+    timestamp: string;
+  }
+  const [followUpsByQuestion, setFollowUpsByQuestion] = useState<Record<number, FollowUpChatTurn[]>>({});
+  const [followUpInputByQuestion, setFollowUpInputByQuestion] = useState<Record<number, string>>({});
+  const [followUpLoadingByQuestion, setFollowUpLoadingByQuestion] = useState<Record<number, boolean>>({});
+
+  const handleSendFollowUp = async (qIdx: number, promptText?: string) => {
+    const currentSol = solvedExam?.solutions?.[qIdx];
+    if (!currentSol) return;
+    const textToSend = promptText || followUpInputByQuestion[qIdx]?.trim();
+    if (!textToSend || followUpLoadingByQuestion[qIdx]) return;
+
+    const currentHistory = followUpsByQuestion[qIdx] || [];
+    const userTurn: FollowUpChatTurn = {
+      id: `fu-user-${Date.now()}`,
+      role: 'user',
+      content: textToSend,
+      timestamp: new Date().toISOString(),
+    };
+
+    setFollowUpsByQuestion(prev => ({
+      ...prev,
+      [qIdx]: [...(prev[qIdx] || []), userTurn],
+    }));
+    setFollowUpInputByQuestion(prev => ({ ...prev, [qIdx]: '' }));
+    setFollowUpLoadingByQuestion(prev => ({ ...prev, [qIdx]: true }));
+
+    try {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch('/api/solve-exam/follow-up', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify({
+          questionNumber: currentSol.questionNumber,
+          originalQuestion: currentSol.questionText,
+          originalAnswer: currentSol.detailedAnswer,
+          followUpPrompt: textToSend,
+          subject,
+          academicLevel,
+          apiKey,
+          preferredModel,
+          history: currentHistory.map(h => ({ role: h.role, text: h.content })),
+        }),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data) {
+        throw new Error(data?.error || 'Failed to process follow-up question.');
+      }
+
+      const assistantTurn: FollowUpChatTurn = {
+        id: `fu-asst-${Date.now()}`,
+        role: 'assistant',
+        content: data.answer,
+        suggestedFollowUps: data.suggestedFollowUps,
+        diagramMermaid: data.diagramMermaid,
+        timestamp: new Date().toISOString(),
+      };
+
+      setFollowUpsByQuestion(prev => ({
+        ...prev,
+        [qIdx]: [...(prev[qIdx] || []), assistantTurn],
+      }));
+      if (onQuotaUsed) onQuotaUsed();
+    } catch (err: any) {
+      const errorTurn: FollowUpChatTurn = {
+        id: `fu-err-${Date.now()}`,
+        role: 'assistant',
+        content: `**Error:** ${err?.message || 'Failed to generate follow-up response. Check your connection and try again.'}`,
+        timestamp: new Date().toISOString(),
+      };
+      setFollowUpsByQuestion(prev => ({
+        ...prev,
+        [qIdx]: [...(prev[qIdx] || []), errorTurn],
+      }));
+    } finally {
+      setFollowUpLoadingByQuestion(prev => ({ ...prev, [qIdx]: false }));
+    }
+  };
 
   const solverRemaining = usageSummary?.questionSolverRemaining ?? (isPro ? 100 : 2);
   const solverLimit = usageSummary?.questionSolverLimit ?? (isPro ? 100 : 2);
@@ -209,8 +301,20 @@ export function UniversityQuestionSolver({
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const contentType = res.headers.get('content-type') || '';
+      let data: any = null;
+      if (contentType.includes('application/json')) {
+        data = await res.json().catch(() => null);
+      } else {
+        const textError = await res.text().catch(() => '');
+        throw new Error(
+          textError.includes('An error occurred') || res.status === 504 || res.status === 500
+            ? 'The server took too long to process this question paper. Try again or upload a smaller image.'
+            : textError || `Server communication error (${res.status}). Please try again.`
+        );
+      }
+
+      if (!res.ok || !data?.success) {
         if (data?.isQuotaExceeded && onOpenUpgradeModal) onOpenUpgradeModal();
         if (data?.error?.includes('API key is required') && onOpenApiKeyModal) onOpenApiKeyModal();
         throw new Error(data?.error || 'Failed to solve university exam questions.');
@@ -770,6 +874,75 @@ export function UniversityQuestionSolver({
                           </p>
                         </div>
                       )}
+
+                      {/* Contextual Follow-up Q&A */}
+                      <div className="pt-4 border-t border-[var(--border-default)] space-y-3">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                          <span>Ask a follow-up on {sol.questionNumber || `Q${idx + 1}`}</span>
+                        </div>
+
+                        {(followUpsByQuestion[idx] || []).length > 0 && (
+                          <div className="space-y-2.5">
+                            {(followUpsByQuestion[idx] || []).map(msg => (
+                              <div
+                                key={msg.id}
+                                className={`p-3 rounded-lg text-xs ${
+                                  msg.role === 'user'
+                                    ? 'bg-[var(--accent)] text-white ml-auto max-w-[85%]'
+                                    : 'bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] space-y-2'
+                                }`}
+                              >
+                                {msg.role === 'user' ? (
+                                  <p>{msg.content}</p>
+                                ) : (
+                                  <>
+                                    <SafeMarkdown content={msg.content} />
+                                    {msg.diagramMermaid && (
+                                      <MermaidRenderer code={msg.diagramMermaid} title="Follow-up diagram" />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder={`e.g. Simplify this answer or show code for ${sol.questionNumber || `Q${idx + 1}`}…`}
+                            value={followUpInputByQuestion[idx] || ''}
+                            onChange={e =>
+                              setFollowUpInputByQuestion(prev => ({ ...prev, [idx]: e.target.value }))
+                            }
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleSendFollowUp(idx);
+                              }
+                            }}
+                            disabled={followUpLoadingByQuestion[idx]}
+                            className="flex-1 px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] min-h-[38px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSendFollowUp(idx)}
+                            disabled={
+                              followUpLoadingByQuestion[idx] ||
+                              !(followUpInputByQuestion[idx]?.trim())
+                            }
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-40 text-white font-medium text-xs rounded-lg transition-colors shrink-0"
+                          >
+                            {followUpLoadingByQuestion[idx] ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Send className="w-3.5 h-3.5" />
+                            )}
+                            <span className="hidden sm:inline">Ask</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </article>
